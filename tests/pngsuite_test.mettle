@@ -1,0 +1,44 @@
+// Every file of the PngSuite decodes to the same pixels as ImageMagick
+// gives, and every broken file is refused.
+import "etch/etch";
+import "std/mem";
+import "tutil";
+
+fn main() -> int32 {
+  var dir: string = "tests/data/pngsuite";
+  var file: EtchBuf;
+  var refs: TRef* = (TRef*)calloc(400, sizeof(TRef));
+  var n: int64 = t_refs(dir, &file, refs, 400);
+  t_ok("expected.txt", n > 150);
+  for i in 0..n {
+    var r: TRef* = refs + i;
+    var data: EtchBuf;
+    var rc: int32 = etch_file_read(dir + "/" + r->name, &data);
+    t_eq("read {r->name}", (int64)rc, 0);
+    var img: EtchImage;
+    rc = etch_png_decode(data.data, data.len, &img, (EtchOpts*)0);
+    if (r->bad) {
+      t_ok("{r->name} refused (got {rc})", rc < 0);
+    } else {
+      t_eq("{r->name} rc", (int64)rc, 0);
+      if (rc == 0) {
+        t_eq("{r->name} w", (int64)img.width, r->w);
+        t_eq("{r->name} h", (int64)img.height, r->h);
+        t_ok("{r->name} pixels", t_hash_rgba16(&img) == r->hash);
+        // and it survives our own encoder
+        var enc: EtchBuf;
+        t_eq("{r->name} encode", (int64)etch_png_encode(&img, &enc, 6), 0);
+        var back: EtchImage;
+        t_eq("{r->name} redecode", (int64)etch_png_decode(enc.data, enc.len, &back, (EtchOpts*)0), 0);
+        t_ok("{r->name} round trip", etch_image_equal(&img, &back));
+        etch_image_free(&back);
+        etch_buf_free(&enc);
+        etch_image_free(&img);
+      }
+    }
+    etch_buf_free(&data);
+  }
+  free(refs);
+  etch_buf_free(&file);
+  return t_done("pngsuite");
+}

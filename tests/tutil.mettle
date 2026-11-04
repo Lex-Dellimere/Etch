@@ -40,3 +40,76 @@ export fn t_done(what: string) -> int32 {
   println("{what}: {g_checks} checks passed");
   return 0;
 }
+
+// ---- reference files (tools/refs.py) ----
+
+import "etch/etch";
+
+/// FNV-1a 64 of an image as RGBA16 little-endian, as tools/refs.py makes.
+export fn t_hash_rgba16(img: EtchImage*) -> uint64 {
+  var c: EtchImage;
+  if (etch_convert(img, ETCH_RGBA16, &c) != 0) { return 0; }
+  var h: uint64 = 14695981039346656037;
+  for y in 0..c.height {
+    var row: uint8* = c.data + (int64)y * c.stride;
+    for i in 0..((int64)c.width * 8) {
+      h = (h ^ (uint64)row[i]) * 1099511628211;
+    }
+  }
+  etch_image_free(&c);
+  return h;
+}
+
+export struct TRef {
+  name: string;
+  w: int64;
+  h: int64;
+  hash: uint64;
+  bad: bool;
+}
+
+fn t_word(p: uint8*, n: int64, pos: int64*) -> string {
+  var i: int64 = *pos;
+  while (i < n && (p[i] == ' ' || p[i] == '\n' || p[i] == '\r')) { i = i + 1; }
+  var st: int64 = i;
+  while (i < n && p[i] != ' ' && p[i] != '\n' && p[i] != '\r') { i = i + 1; }
+  *pos = i;
+  var s: string;
+  s.chars = (cstring)(p + st);
+  s.length = (uint64)(i - st);
+  return s;
+}
+
+fn t_num(s: string, base: uint64) -> uint64 {
+  var v: uint64 = 0;
+  for i in 0..s.length {
+    var c: uint64 = (uint64)s.chars[i];
+    var d: uint64 = 0;
+    if (c >= 48 && c <= 57) { d = c - 48; } else { d = c - 87; }
+    v = v * base + d;
+  }
+  return v;
+}
+
+/// Reads dir/expected.txt into refs (allocated; at most cap entries).
+/// Keeps `file` alive: the names point into it.
+export fn t_refs(dir: string, file: EtchBuf*, refs: TRef*, cap: int64) -> int64 {
+  if (etch_file_read(dir + "/expected.txt", file) != 0) { return -1; }
+  var pos: int64 = 0;
+  var n: int64 = 0;
+  while (n < cap) {
+    var name: string = t_word(file->data, file->len, &pos);
+    if (name.length == 0) { break; }
+    var r: TRef* = refs + n;
+    r->name = name;
+    var a: string = t_word(file->data, file->len, &pos);
+    r->bad = a == "bad";
+    if (!r->bad) {
+      r->w = (int64)t_num(a, 10);
+      r->h = (int64)t_num(t_word(file->data, file->len, &pos), 10);
+      r->hash = t_num(t_word(file->data, file->len, &pos), 16);
+    }
+    n = n + 1;
+  }
+  return n;
+}

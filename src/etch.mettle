@@ -5,7 +5,7 @@
 // This file has no exports of its own, so it re-exports every module below.
 // All exported names start with etch_, Etch or ETCH_.
 //
-//   core/  status codes, EtchImage and formats, EtchBuf, files
+//   core/  status codes, EtchImage and formats, EtchBuf, files, EtchAnim
 //   ops/   convert, flip, crop, rotate, resize, alpha and sRGB
 //   fmt/   PNG, APNG, JPEG, QOI, BMP, TGA, GIF, HDR, and format detection
 
@@ -21,3 +21,5 @@ import "etch/fmt/common";
 import "etch/fmt/qoi";
 import "etch/fmt/bmp";
 import "etch/fmt/tga";
+import "etch/core/anim";
+import "etch/fmt/png";
