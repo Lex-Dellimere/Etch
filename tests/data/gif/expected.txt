@@ -1,0 +1,6 @@
+anim_bg.gif 40 30 3 1679c52cd5075125 17c83bc7cb331305 77a413c66a7acead
+anim_none.gif 40 30 3 033f368a1bee7865 0da5b6ab1b529165 c5799f3fa10069a5
+anim_prev.gif 40 30 3 c6ed4c89e083aba5 85a9df1f38d499c5 b3e3946cf0f22535
+interlace.gif 61 43 1 ba4315d9bdfa56d9
+still.gif 61 43 1 ba4315d9bdfa56d9
+trans.gif 61 43 1 822c3ec3c176d5d1

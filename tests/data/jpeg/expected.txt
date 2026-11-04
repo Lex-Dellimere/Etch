@@ -1,0 +1,20 @@
+base411.jpg 227 149 1 28188b90f06c51d3
+base420.jpg 227 149 1 67d651dd632252ef
+base422.jpg 227 149 1 1de2157d23b843b3
+base440.jpg 227 149 1 da5ae6c0a31f393b
+base444.jpg 227 149 1 9ea6c522d8d425ed
+cmyk.jpg 227 149 1 4ac823599644a69b
+gray.jpg 227 149 1 1fb4ff8f762038ff
+one.jpg 1 1 1 b739cffa930afb61
+optimize.jpg 227 149 1 67d651dd632252ef
+prog420.jpg 227 149 1 67d651dd632252ef
+prog444.jpg 227 149 1 9ea6c522d8d425ed
+proggray.jpg 227 149 1 1fb4ff8f762038ff
+progrestart.jpg 227 149 1 67d651dd632252ef
+q100.jpg 227 149 1 70ff153eb5d2add5
+q5.jpg 227 149 1 5336950c4b95ccd3
+restart.jpg 227 149 1 67d651dd632252ef
+rgb.jpg 227 149 1 392cb4c1b9a3c04f
+small.jpg 17 9 1 e1038a7c0d475dbd
+smallprog.jpg 17 9 1 e1038a7c0d475dbd
+xarith.jpg bad

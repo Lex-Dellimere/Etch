@@ -52,8 +52,14 @@ export fn t_hash_rgba16(img: EtchImage*) -> uint64 {
   var h: uint64 = 14695981039346656037;
   for y in 0..c.height {
     var row: uint8* = c.data + (int64)y * c.stride;
-    for i in 0..((int64)c.width * 8) {
-      h = (h ^ (uint64)row[i]) * 1099511628211;
+    for x in 0..(int64)c.width {
+      // fully clear pixels count as 0, 0, 0, 0 whatever color they hide
+      var clear: bool = row[x * 8 + 6] == 0 && row[x * 8 + 7] == 0;
+      for i in 0..8 {
+        var b: uint64 = (uint64)row[x * 8 + i];
+        if (clear) { b = 0; }
+        h = (h ^ b) * 1099511628211;
+      }
     }
   }
   etch_image_free(&c);
@@ -64,7 +70,8 @@ export struct TRef {
   name: string;
   w: int64;
   h: int64;
-  hash: uint64;
+  frames: int64;
+  hash: uint64[16];
   bad: bool;
 }
 
@@ -107,7 +114,11 @@ export fn t_refs(dir: string, file: EtchBuf*, refs: TRef*, cap: int64) -> int64 
     if (!r->bad) {
       r->w = (int64)t_num(a, 10);
       r->h = (int64)t_num(t_word(file->data, file->len, &pos), 10);
-      r->hash = t_num(t_word(file->data, file->len, &pos), 16);
+      r->frames = (int64)t_num(t_word(file->data, file->len, &pos), 10);
+      for k in 0..r->frames {
+        var hv: uint64 = t_num(t_word(file->data, file->len, &pos), 16);
+        if (k < 16) { r->hash[k] = hv; }
+      }
     }
     n = n + 1;
   }

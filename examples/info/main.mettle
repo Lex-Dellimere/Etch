@@ -1,0 +1,52 @@
+// info: print what Etch sees in image files: format, size, pixel format
+// and, for animations, each frame's delay.
+//
+//   mbuild run info -- a.png b.gif
+import "etch/etch";
+import "std/io";
+import "std/conv";
+
+fn format_label(f: int32) -> string {
+  switch (f) {
+    case 1: { return "PNG"; }
+    case 2: { return "JPEG"; }
+    case 3: { return "QOI"; }
+    case 4: { return "BMP"; }
+    case 5: { return "TGA"; }
+    case 6: { return "GIF"; }
+    case 7: { return "HDR"; }
+    case 8: { return "PNM"; }
+    default: { }
+  }
+  return "unknown";
+}
+
+fn main(argc: int32, argv: cstring*) -> int32 {
+  if (argc < 2) { println("usage: info FILE..."); return 2; }
+  var bad: int32 = 0;
+  for i in 1..argc {
+    var path: string = str_from_cstr(argv[i]);
+    var buf: EtchBuf;
+    var rc: int32 = etch_file_read(path, &buf);
+    if (rc != ETCH_OK) { println("{path}: {etch_error_text(rc)}"); bad = 1; continue; }
+    var a: EtchAnim;
+    rc = etch_decode_anim(buf.data, buf.len, &a, (EtchOpts*)0);
+    if (rc != ETCH_OK) {
+      println("{path}: {etch_error_text(rc)}");
+      bad = 1;
+    } else {
+      var f0: EtchImage* = &a.frames[0].img;
+      println("{path}: {format_label(etch_detect(buf.data, buf.len))} {f0.width}x{f0.height} {etch_format_name(f0.format)}");
+      if (a.count > 1) {
+        println("  {a.count} frames, loops {a.loops}");
+        for k in 0..a.count {
+          var px: uint8* = a.frames[k].img.data;
+          println("  frame {k}: {a.frames[k].delay_ms} ms, first pixel {(int32)px[0]} {(int32)px[1]} {(int32)px[2]} {(int32)px[3]}");
+        }
+      }
+      etch_anim_free(&a);
+    }
+    etch_buf_free(&buf);
+  }
+  return bad;
+}

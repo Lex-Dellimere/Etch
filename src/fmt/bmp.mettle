@@ -33,12 +33,16 @@ fn mask_make(m: uint32) -> Mask {
   return r;
 }
 
+// Pulls one channel out of a pixel and widens it to 8 bits by repeating its
+// bits (so 5-bit 31 becomes 255), as ImageMagick and libpng do.
 fn mask_get(k: Mask*, px: uint32) -> int32 {
-  if (k->m == 0) { return 0; }
+  if (k->m == 0 || k->bits == 0) { return 0; }
   var v: uint32 = (px & k->m) >> (uint32)k->shift;
   if (k->bits >= 8) { return (int32)(v >> (uint32)(k->bits - 8)); }
-  var top: uint32 = ((uint32)1 << (uint32)k->bits) - 1;
-  return (int32)((v * 255 + top / 2) / top);
+  var x: uint32 = v << (uint32)(8 - k->bits);
+  var s: int32 = k->bits;
+  while (s < 8) { x = x | (x >> (uint32)s); s = s * 2; }
+  return (int32)(x & 255);
 }
 
 /// Decodes a BMP file into RGB8, or RGBA8 when it has alpha.

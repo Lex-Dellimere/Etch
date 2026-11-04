@@ -11,6 +11,8 @@ fn project() {
   mb_meta("license", "Apache-2.0");
   mb_meta("repository", "https://github.com/Lex-Dellimere/Etch");
   mb_import_root("src");
+  mb_bin("convert", "examples/convert/main.mettle");
+  mb_bin("info", "examples/info/main.mettle");
 }
 
 fn deps() {

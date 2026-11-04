@@ -1,0 +1,9 @@
+gray.tga 61 43 1 ef4ea659d08716d9
+grayrle.tga 61 43 1 ef4ea659d08716d9
+pal.tga 61 43 1 5374ffbd10990621
+pil_bl.tga 61 43 1 7a589dd752b91f27
+pil_rle.tga 61 43 1 409aec02a10d3dd7
+rgb24.tga 61 43 1 409aec02a10d3dd7
+rgb24rle.tga 61 43 1 409aec02a10d3dd7
+rgba32.tga 61 43 1 82244ef00932b30b
+rgba32rle.tga 61 43 1 82244ef00932b30b

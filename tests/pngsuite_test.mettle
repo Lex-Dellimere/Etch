@@ -24,7 +24,7 @@ fn main() -> int32 {
       if (rc == 0) {
         t_eq("{r->name} w", (int64)img.width, r->w);
         t_eq("{r->name} h", (int64)img.height, r->h);
-        t_ok("{r->name} pixels", t_hash_rgba16(&img) == r->hash);
+        t_ok("{r->name} pixels", t_hash_rgba16(&img) == r->hash[0]);
         // and it survives our own encoder
         var enc: EtchBuf;
         t_eq("{r->name} encode", (int64)etch_png_encode(&img, &enc, 6), 0);

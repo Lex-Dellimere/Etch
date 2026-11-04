@@ -1,0 +1,2 @@
+rgb.qoi 61 43 1 409aec02a10d3dd7
+rgba.qoi 61 43 1 82244ef00932b30b

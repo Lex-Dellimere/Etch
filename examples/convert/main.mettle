@@ -1,0 +1,24 @@
+// convert: read an image in any format Etch knows and write it in another,
+// picked by the output file's extension.
+//
+//   mbuild run convert -- photo.jpg photo.png
+import "etch/etch";
+import "std/io";
+import "std/conv";
+
+fn main(argc: int32, argv: cstring*) -> int32 {
+  if (argc < 3) {
+    println("usage: convert IN OUT   (OUT ends in .png .jpg .qoi .bmp .tga .ppm .pam .hdr)");
+    return 2;
+  }
+  var inp: string = str_from_cstr(argv[1]);
+  var outp: string = str_from_cstr(argv[2]);
+  var img: EtchImage;
+  var rc: int32 = etch_load(inp, &img, (EtchOpts*)0);
+  if (rc != ETCH_OK) { println("{inp}: {etch_error_text(rc)}"); return 1; }
+  rc = etch_save(outp, &img);
+  if (rc != ETCH_OK) { println("{outp}: {etch_error_text(rc)}"); return 1; }
+  println("{inp} ({img.width}x{img.height} {etch_format_name(img.format)}) -> {outp}");
+  etch_image_free(&img);
+  return 0;
+}
