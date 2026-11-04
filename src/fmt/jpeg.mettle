@@ -632,7 +632,7 @@ fn one_block(j: Jpg*, c: JComp*, bx: int32, by: int32, blk: int32*) -> bool {
 fn decode_scan(j: Jpg*) -> int32 {
   reset_bits(j);
   var blk: int32[64];
-  var todo: int32 = j->restart;
+  var left: int32 = j->restart;
   if (j->ns == 1) {
     // Non-interleaved: the component's own blocks, in raster order.
     var c: JComp* = &j->comps[j->order[0]];
@@ -642,9 +642,9 @@ fn decode_scan(j: Jpg*) -> int32 {
       for bx in 0..w {
         if (!one_block(j, c, bx, by, &blk[0])) { return ETCH_E_DATA; }
         if (j->restart > 0) {
-          todo = todo - 1;
-          if (todo == 0) {
-            todo = j->restart;
+          left = left - 1;
+          if (left == 0) {
+            left = j->restart;
             if (!(bx == w - 1 && by == h - 1) && !do_restart(j)) { return ETCH_OK; }
           }
         }
@@ -663,9 +663,9 @@ fn decode_scan(j: Jpg*) -> int32 {
         }
       }
       if (j->restart > 0) {
-        todo = todo - 1;
-        if (todo == 0) {
-          todo = j->restart;
+        left = left - 1;
+        if (left == 0) {
+          left = j->restart;
           if (!(mx == j->mcux - 1 && my == j->mcuy - 1) && !do_restart(j)) { return ETCH_OK; }
         }
       }

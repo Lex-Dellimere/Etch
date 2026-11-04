@@ -110,7 +110,37 @@ access is bounds checked. `tools/make_testdata.sh` remakes the test files.
 
 ## Speed
 
-BENCH
+`mbuild bench` makes 1920x1080 test files, times Etch (release build),
+then builds `tools/refbench.c` against the reference C libraries and times
+them on the same files. One thread each, best of 5, in megapixels per
+second (higher is better). Numbers are from an AMD Ryzen 7 8845HS on Linux,
+GCC -O2 for the C libraries; the system's libjpeg-turbo uses SIMD.
+
+| Work | Etch | Fastest reference | Others |
+|---|---|---|---|
+| PNG decode, RGB8 | 59 | 95 libpng | 94 stb_image, 93 libspng |
+| PNG decode, RGBA8 | 51 | 81 libspng | |
+| PNG encode, level 6 | 3.2 (1523 KiB) | 2.0 libpng (1529 KiB) | |
+| JPEG decode, 4:2:0 | 81 | 608 libjpeg-turbo | 268 stb_image |
+| JPEG decode, progressive | 53 | 211 libjpeg-turbo | 140 stb_image |
+| JPEG encode, quality 90 | 35 (195 KiB) | 636 libjpeg-turbo (199 KiB) | |
+| QOI decode | 176 | 235 qoi.h | |
+| QOI encode | 103 | 210 qoi.h | |
+| BMP decode | 879 | 431 stb_image | |
+| TGA decode (RLE) | 193 | 228 stb_image | |
+| GIF decode | 136 | 152 stb_image | |
+
+Etch also resizes this image to a quarter (Lanczos) at 74 megapixels per
+second and converts RGB8 to RGBA8 at 880.
+
+In short: PNG encoding is faster than libpng at the same size (Press's
+DEFLATE is fast), BMP, TGA, GIF and QOI are close to the C references, and
+PNG decoding is at about 60% of libpng. Inflating takes as long as zlib
+does; the rest is unfiltering. JPEG is where the gap is widest: decoding is
+3 times slower than stb_image and much slower than libjpeg-turbo's
+hand-written SIMD. Most of that gap is code generation in the young Mettle
+compiler (registers spilled in hot loops, no automatic vectorizing of the
+IDCT and color conversion), so it should shrink as the compiler improves.
 
 ## License
 

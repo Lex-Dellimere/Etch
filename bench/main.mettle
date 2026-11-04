@@ -1,7 +1,7 @@
 // bench: time Etch's decoders, encoders and pixel tools on the files that
 // `mbuild bench` makes in .mbuild/bench. Prints megapixels per second (best
-// of several runs). tools/bench_ref.py times the same work with Pillow
-// (libpng and zlib, libjpeg-turbo) for comparison.
+// of several runs). tools/refbench.c times the same work with the C
+// reference libraries for comparison.
 import "etch/etch";
 import "std/io";
 import "std/mem";
