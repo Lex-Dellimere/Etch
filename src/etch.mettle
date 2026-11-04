@@ -17,3 +17,7 @@ import "etch/ops/convert";
 import "etch/ops/transform";
 import "etch/ops/color";
 import "etch/ops/resize";
+import "etch/fmt/common";
+import "etch/fmt/qoi";
+import "etch/fmt/bmp";
+import "etch/fmt/tga";
