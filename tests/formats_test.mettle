@@ -14,7 +14,9 @@ fn check_dir(dir: string) {
   for i in 0..n {
     var r: TRef* = refs + i;
     var a: EtchAnim;
-    var rc: int32 = etch_load_anim(dir + "/" + r->name, &a, (EtchOpts*)0);
+    var path: string = t_join(dir, r->name);
+    var rc: int32 = etch_load_anim(path, &a, (EtchOpts*)0);
+    free(path.chars);
     if (r->bad) {
       t_ok("{r->name} refused (got {rc})", rc < 0);
       continue;

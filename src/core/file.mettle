@@ -10,7 +10,9 @@ fn cpath(path: string) -> uint8* {
   var n: int64 = (int64)path.length;
   var p: uint8* = (uint8*)malloc(n + 1);
   if (p == 0) { return p; }
-  if (n > 0) { memcpy(p, path.chars, n); }
+  // byte by byte: a path built with + has no allocation record under
+  // --safe, and memcpy on it would trap there
+  for i in 0..n { p[i] = (uint8)path[i]; }
   p[n] = 0;
   return p;
 }

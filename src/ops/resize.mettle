@@ -74,12 +74,14 @@ fn filter_weight(f: int32, x0: float64) -> float64 {
 // For each output position: the first source index and `taps` weights.
 struct Taps {
   first: int32*;    // [out]
+  count: int32*;    // [out] weights in use, never past the source's end
   w: float32*;      // [out * taps]
   taps: int32;
 }
 
 fn taps_free(t: Taps*) {
   if (t->first != 0) { free(t->first); }
+  if (t->count != 0) { free(t->count); }
   if (t->w != 0) { free(t->w); }
 }
 
@@ -91,8 +93,9 @@ fn taps_make(t: Taps*, f: int32, in_n: int32, out_n: int32) -> int32 {
   var taps: int32 = (int32)(sup * 2.0) + 3;
   t->taps = taps;
   t->first = (int32*)malloc((int64)out_n * 4);
+  t->count = (int32*)malloc((int64)out_n * 4);
   t->w = (float32*)malloc((int64)out_n * (int64)taps * 4);
-  if (t->first == 0 || t->w == 0) { return ETCH_E_MEM; }
+  if (t->first == 0 || t->count == 0 || t->w == 0) { return ETCH_E_MEM; }
   for o in 0..out_n {
     var center: float64 = ((float64)o + 0.5) / scale;
     var lo: int32 = (int32)(center - sup + 0.5);
@@ -115,22 +118,13 @@ fn taps_make(t: Taps*, f: int32, in_n: int32, out_n: int32) -> int32 {
       lo = (int32)center;
       if (lo >= in_n) { lo = in_n - 1; }
       wp[0] = 1.0;
+      n = 1;
     } else if (total != 0.0) {
       for k in 0..n { wp[k] = (float32)((float64)wp[k] / total); }
     } else {
       wp[0] = 1.0;
     }
-    // Keep the taps inside the source.
-    if (lo + taps > in_n) {
-      var shift: int32 = lo + taps - in_n;
-      if (shift > lo) { shift = lo; }
-      if (shift > 0) {
-        var k: int32 = taps - 1;
-        while (k >= shift) { wp[k] = wp[k - shift]; k = k - 1; }
-        for j in 0..shift { wp[j] = 0.0; }
-        lo = lo - shift;
-      }
-    }
+    t->count[o] = n;
     t->first[o] = lo;
   }
   return ETCH_OK;
@@ -211,7 +205,7 @@ export fn etch_resize(src: EtchImage*, w: int32, h: int32, filter: int32, out: E
       var g: float32 = 0.0;
       var b: float32 = 0.0;
       var a: float32 = 0.0;
-      for k in 0..ntx {
+      for k in 0..(int64)tx.count[x] {
         var kw: float32 = wp[k];
         r = r + sp[k * 4] * kw;
         g = g + sp[k * 4 + 1] * kw;
@@ -230,7 +224,7 @@ export fn etch_resize(src: EtchImage*, w: int32, h: int32, filter: int32, out: E
     var wp: float32* = ty.w + y * nty;
     var base: float32* = mid + (int64)ty.first[y] * ow4;
     for i in 0..ow4 { orow[i] = 0.0; }
-    for k in 0..nty {
+    for k in 0..(int64)ty.count[y] {
       var kw: float32 = wp[k];
       if (kw == 0.0) { continue; }
       var sp: float32* = base + k * ow4;

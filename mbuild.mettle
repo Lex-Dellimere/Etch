@@ -13,6 +13,11 @@ fn project() {
   mb_import_root("src");
   mb_bin("convert", "examples/convert/main.mettle");
   mb_bin("info", "examples/info/main.mettle");
+  // `mbuild -p safe test`: every memory access is bounds checked. The fuzz
+  // test runs here too, so a bad read stops it instead of passing quietly.
+  mb_profile("safe");
+  mb_inherits("release");
+  mb_set("safe", "true");
 }
 
 fn deps() {

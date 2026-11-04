@@ -66,6 +66,21 @@ export fn t_hash_rgba16(img: EtchImage*) -> uint64 {
   return h;
 }
 
+/// a + "/" + b in memory from malloc. Strings made with + have no
+/// allocation record under --safe, so reading them there traps.
+export fn t_join(a: string, b: string) -> string {
+  var n: int64 = (int64)a.length + 1 + (int64)b.length;
+  var p: uint8* = (uint8*)malloc(n + 1);
+  for i in 0..a.length { p[i] = (uint8)a[i]; }
+  p[a.length] = '/';
+  for i in 0..b.length { p[(int64)a.length + 1 + (int64)i] = (uint8)b[i]; }
+  p[n] = 0;
+  var s: string;
+  s.chars = (cstring)p;
+  s.length = (uint64)n;
+  return s;
+}
+
 export struct TRef {
   name: string;
   w: int64;
@@ -101,7 +116,10 @@ fn t_num(s: string, base: uint64) -> uint64 {
 /// Reads dir/expected.txt into refs (allocated; at most cap entries).
 /// Keeps `file` alive: the names point into it.
 export fn t_refs(dir: string, file: EtchBuf*, refs: TRef*, cap: int64) -> int64 {
-  if (etch_file_read(dir + "/expected.txt", file) != 0) { return -1; }
+  var path: string = t_join(dir, "expected.txt");
+  var rc: int32 = etch_file_read(path, file);
+  free(path.chars);
+  if (rc != 0) { return -1; }
   var pos: int64 = 0;
   var n: int64 = 0;
   while (n < cap) {

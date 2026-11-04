@@ -66,5 +66,104 @@ fn main() -> int32 {
     etch_buf_free(&buf2);
     etch_image_free(&g);
   }
+  // JPEG: lossy, so check the error. A smooth picture at quality 90 should
+  // come back within a PSNR of 35 dB in every mode.
+  var sm: EtchImage;
+  etch_image_new(&sm, 61, 37, ETCH_RGB8);
+  for y in 0..37 { for x in 0..61 {
+    var q: uint8* = etch_pixel(&sm, x, y);
+    q[0] = (uint8)(x * 4); q[1] = (uint8)(y * 6); q[2] = (uint8)((x + y) * 2);
+  } }
+  for mode in 0..3 {
+    var src: EtchImage = sm;
+    var g: EtchImage;
+    if (mode == 2) { etch_convert(&sm, ETCH_GRAY8, &g); src = g; }
+    var jb: EtchBuf;
+    t_eq("jpeg enc", (int64)etch_jpeg_encode(&src, &jb, 90, mode == 0), 0);
+    var jd: EtchImage;
+    t_eq("jpeg dec", (int64)etch_jpeg_decode(jb.data, jb.len, &jd, (EtchOpts*)0), 0);
+    t_eq("jpeg fmt", (int64)jd.format, (int64)src.format);
+    var se: float64 = 0.0;
+    var cnt: float64 = 0.0;
+    for y in 0..37 {
+      var a: uint8* = src.data + (int64)y * src.stride;
+      var b: uint8* = jd.data + (int64)y * jd.stride;
+      for i in 0..etch_image_row_bytes(&src) {
+        var d: float64 = (float64)a[i] - (float64)b[i];
+        se = se + d * d;
+        cnt = cnt + 1.0;
+      }
+    }
+    var mse: float64 = se / cnt;
+    t_ok("jpeg mode {mode} psnr (mse {mse})", mse < 20.6);   // 35 dB
+    etch_image_free(&jd);
+    etch_buf_free(&jb);
+    if (mode == 2) { etch_image_free(&g); }
+  }
+  // PNM and PNG keep 16-bit and gray+alpha exactly.
+  var fmts16: int32[4] = [ETCH_GRAY16, ETCH_GA16, ETCH_RGB16, ETCH_RGBA16];
+  for fi in 0..4 {
+    var im: EtchImage;
+    make(13, 7, fmts16[fi], &im);
+    var b1: EtchBuf;
+    var d1: EtchImage;
+    etch_pnm_encode(&im, &b1);
+    t_eq("pnm dec", (int64)etch_pnm_decode(b1.data, b1.len, &d1, (EtchOpts*)0), 0);
+    check("pnm16", &im, &d1);
+    etch_image_free(&d1);
+    etch_buf_free(&b1);
+    etch_png_encode(&im, &b1, 9);
+    t_eq("png dec", (int64)etch_png_decode(b1.data, b1.len, &d1, (EtchOpts*)0), 0);
+    check("png16", &im, &d1);
+    etch_image_free(&d1);
+    etch_buf_free(&b1);
+    etch_image_free(&im);
+  }
+  // HDR keeps floats to about 1 part in 256.
+  var hf: EtchImage;
+  etch_image_new(&hf, 40, 3, ETCH_RGBF);
+  for y in 0..3 { for x in 0..40 {
+    var f: float32* = (float32*)etch_pixel(&hf, x, y);
+    f[0] = (float32)x * 0.37 + 0.01; f[1] = (float32)(y * 1000); f[2] = 0.0001 * (float32)x;
+  } }
+  var hb: EtchBuf;
+  t_eq("hdr enc", (int64)etch_hdr_encode(&hf, &hb), 0);
+  var hd: EtchImage;
+  t_eq("hdr dec", (int64)etch_hdr_decode(hb.data, hb.len, &hd, (EtchOpts*)0), 0);
+  var hok: bool = hd.width == 40 && hd.height == 3;
+  for y in 0..3 { for x in 0..40 {
+    var a: float32* = (float32*)etch_pixel(&hf, x, y);
+    var b: float32* = (float32*)etch_pixel(&hd, x, y);
+    var big: float32 = a[0];
+    if (a[1] > big) { big = a[1]; }
+    if (a[2] > big) { big = a[2]; }
+    for k in 0..3 {
+      var d: float32 = a[k] - b[k];
+      if (d < 0.0) { d = -d; }
+      if (d > big / 128.0) { hok = false; }
+    }
+  } }
+  t_ok("hdr values", hok);
+  etch_image_free(&hd);
+  etch_buf_free(&hb);
+  // save and load by file name
+  var path: string = ".mbuild/etch_roundtrip_test.png";
+  t_eq("save", (int64)etch_save(path, &sm), 0);
+  var ld: EtchImage;
+  t_eq("load", (int64)etch_load(path, &ld, (EtchOpts*)0), 0);
+  check("save/load", &sm, &ld);
+  etch_image_free(&ld);
+  // a want format and limits through the options
+  var o: EtchOpts;
+  etch_opts_init(&o);
+  o.want = ETCH_RGBA16;
+  t_eq("load want", (int64)etch_load(path, &ld, &o), 0);
+  t_eq("want fmt", (int64)ld.format, (int64)ETCH_RGBA16);
+  etch_image_free(&ld);
+  o.want = 0;
+  o.limits.max_pixels = 100;
+  t_eq("limit", (int64)etch_load(path, &ld, &o), (int64)ETCH_E_LIMIT);
+  t_eq("missing", (int64)etch_load(".mbuild/no_such_file.png", &ld, (EtchOpts*)0), (int64)ETCH_E_IO);
+  etch_image_free(&sm);
   return t_done("roundtrip");
 }

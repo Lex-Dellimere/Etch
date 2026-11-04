@@ -13,7 +13,9 @@ fn main() -> int32 {
   for i in 0..n {
     var r: TRef* = refs + i;
     var data: EtchBuf;
-    var rc: int32 = etch_file_read(dir + "/" + r->name, &data);
+    var path: string = t_join(dir, r->name);
+    var rc: int32 = etch_file_read(path, &data);
+    free(path.chars);
     t_eq("read {r->name}", (int64)rc, 0);
     var img: EtchImage;
     rc = etch_png_decode(data.data, data.len, &img, (EtchOpts*)0);
