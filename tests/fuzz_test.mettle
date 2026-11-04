@@ -104,16 +104,18 @@ fn fuzz_dir(dir: string, rounds: int64, o: EtchOpts*) {
 fn main(argc: int32, argv: cstring*) -> int32 {
   var rounds: int64 = 30;
   if (argc > 1) {
-    // argv is not memory --safe knows about: say where it is first
+    // argv is not memory --safe knows about: say where it is first. The
+    // strings sit next to each other on the stack, so 10 bytes is safe to
+    // name even for a shorter argument; the loop stops at the NUL.
     var a: uint8* = (uint8*)argv[1];
-    memory_region(a, 1);
+    memory_region(a, 10);
     var v: int64 = 0;
     var i: int64 = 0;
     while (i < 9 && a[i] >= '0' && a[i] <= '9') {
-      memory_region(a + i + 1, 1);
       v = v * 10 + (int64)(a[i] - '0');
       i = i + 1;
     }
+    memory_region_end(a);
     rounds = v;
   }
   if (rounds < 1) { rounds = 1; }

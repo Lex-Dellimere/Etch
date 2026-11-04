@@ -1,0 +1,25 @@
+# etch: notes for AI coding agents (plain text, shipped with the package)
+
+## What it is for
+Images in pure Mettle: decode and encode PNG, APNG (decode), JPEG, QOI, BMP, TGA,
+GIF (decode, animated), Radiance HDR and PNM; convert, flip, rotate, crop, resize,
+premultiply alpha, sRGB/linear; OpenGL upload formats.
+
+## Main API
+import "etch/etch". Full list: docs/api.md.
+- etch_load(path, &img, opts) / etch_save(path, &img) pick the format by content / extension.
+- etch_decode(p, n, &img, opts), etch_decode_anim(p, n, &anim, opts), etch_encode(&img, ETCH_FMT_*, &buf).
+- opts may be (EtchOpts*)0. For a fixed output format: etch_opts_init(&o); o.want = ETCH_RGBA8.
+- EtchImage { width, height, format, stride, data, owned }. Free with etch_image_free(&img).
+- Encoders append to an EtchBuf (zeroed = empty); free with etch_buf_free(&buf).
+- Every fallible call returns int32: ETCH_OK (0) or a negative ETCH_E_*; etch_error_text(rc).
+- GL upload: etch_gl_format(img.format, srgb), etch_gl_alignment(&img), etch_gl_row_length(&img). Rows are top-down: etch_flip_v first if needed.
+
+## Conventions
+- Every export is etch_* / Etch* / ETCH_*. Don't declare names like these yourself.
+- 16-bit channels are uint16 in machine byte order; float channels are float32 0..1.
+
+## Traps
+- etch_image_view shares memory: it must not outlive its source and must not be freed.
+- etch_convert, etch_crop, etch_rotate and etch_resize make new images: free both.
+- Decoders refuse images over the limits (default 1 GiB, 2^28 pixels): ETCH_E_LIMIT. Raise them in opts.limits.

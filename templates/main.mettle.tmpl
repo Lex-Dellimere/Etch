@@ -1,0 +1,19 @@
+// @@project@@: read an image, make a half-size copy, save it.
+import "etch/etch";
+import "std/io";
+import "std/conv";
+
+fn main(argc: int32, argv: cstring*) -> int32 {
+  if (argc < 3) { println("usage: @@project@@ IN OUT"); return 2; }
+  var img: EtchImage;
+  var rc: int32 = etch_load(str_from_cstr(argv[1]), &img, (EtchOpts*)0);
+  if (rc != ETCH_OK) { println("load: {etch_error_text(rc)}"); return 1; }
+  var half: EtchImage;
+  rc = etch_resize(&img, (img.width + 1) / 2, (img.height + 1) / 2, ETCH_FILTER_LANCZOS, &half);
+  if (rc == ETCH_OK) { rc = etch_save(str_from_cstr(argv[2]), &half); }
+  if (rc != ETCH_OK) { println("save: {etch_error_text(rc)}"); return 1; }
+  println("{img.width}x{img.height} -> {half.width}x{half.height}");
+  etch_image_free(&half);
+  etch_image_free(&img);
+  return 0;
+}

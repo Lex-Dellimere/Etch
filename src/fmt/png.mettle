@@ -270,18 +270,22 @@ fn png_parse(p: uint8*, n: int64, s: Png*, want_anim: bool) -> int32 {
   return ETCH_OK;
 }
 
-fn paeth(a: int32, b: int32, c: int32) -> int32 {
+// The Paeth predictor without branches: masks pick a, b or c, so mixed
+// image content does not cost branch misses.
+@inline fn paeth_pred(a: int32, b: int32, c: int32) -> int32 {
   var p: int32 = b - c;
   var q: int32 = a - c;
-  var pa: int32 = p;
-  if (pa < 0) { pa = -pa; }
-  var pb: int32 = q;
-  if (pb < 0) { pb = -pb; }
-  var pc: int32 = p + q;
-  if (pc < 0) { pc = -pc; }
-  if (pa <= pb && pa <= pc) { return a; }
-  if (pb <= pc) { return b; }
-  return c;
+  var r: int32 = p + q;
+  var sp: int32 = p >> 31;
+  var sq: int32 = q >> 31;
+  var sr: int32 = r >> 31;
+  var pa: int32 = (p ^ sp) - sp;
+  var pb: int32 = (q ^ sq) - sq;
+  var pc: int32 = (r ^ sr) - sr;
+  var use_c: int32 = (pc - pb) >> 31;                 // all ones when pb > pc
+  var bc: int32 = b ^ ((b ^ c) & use_c);
+  var not_a: int32 = ((pb - pa) | (pc - pa)) >> 31;   // all ones when pa > pb or pa > pc
+  return a ^ ((a ^ bc) & not_a);
 }
 
 // Undoes one row's filter in place. prev is the row above (zeros at the top).
@@ -307,19 +311,7 @@ fn unfilter(f: int32, cur: uint8*, prev: uint8*, n: int64, bpp: int64) -> bool {
     if (k > n) { k = n; }
     for i in 0..k { cur[i] = (uint8)((int32)cur[i] + (int32)prev[i]); }
     for i in bpp..n {
-      var a: int32 = (int32)cur[i - bpp];
-      var b: int32 = (int32)prev[i];
-      var c: int32 = (int32)prev[i - bpp];
-      var p: int32 = b - c;
-      var q: int32 = a - c;
-      var pa: int32 = p;
-      if (pa < 0) { pa = -pa; }
-      var pb: int32 = q;
-      if (pb < 0) { pb = -pb; }
-      var pc: int32 = p + q;
-      if (pc < 0) { pc = -pc; }
-      var pred: int32 = c;
-      if (pa <= pb && pa <= pc) { pred = a; } else if (pb <= pc) { pred = b; }
+      var pred: int32 = paeth_pred((int32)cur[i - bpp], (int32)prev[i], (int32)prev[i - bpp]);
       cur[i] = (uint8)((int32)cur[i] + pred);
     }
     return true;
@@ -433,7 +425,9 @@ fn png_pixels(s: Png*, z: uint8*, zn: int64, w: int64, h: int64, fmt: int32, o: 
   var raw: PressBuf;
   memset(&raw, 0, sizeof(PressBuf));
   raw.limit = total;
-  var prc: int32 = press_zlib_decompress(z, zn, &raw);
+  // the exact size is known, so allocate once instead of growing
+  var prc: int32 = press_buf_reserve(&raw, total);
+  if (prc == PRESS_OK) { prc = press_zlib_decompress(z, zn, &raw); }
   if (prc != PRESS_OK && !(prc == PRESS_E_LIMIT && raw.len == total)) {
     press_buf_free(&raw);
     etch_image_free(img);
@@ -688,7 +682,7 @@ fn filter_row(f: int32, cur: uint8*, prev: uint8*, n: int64, bpp: int64, o: uint
     if (f == 1) { pred = a; }
     else if (f == 2) { pred = b; }
     else if (f == 3) { pred = (a + b) >> 1; }
-    else if (f == 4) { pred = paeth(a, b, c); }
+    else if (f == 4) { pred = paeth_pred(a, b, c); }
     d[i] = (uint8)((int32)cur[i] - pred);
   }
 }
