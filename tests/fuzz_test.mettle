@@ -2,10 +2,9 @@
 // files (flipped bits, overwritten bytes, cut short, chunks copied about)
 // and must return an error or an image, never crash or read out of bounds.
 // Run it under `mbuild -p safe test fuzz` for bounds checks on every access.
-// ETCH_FUZZ sets the number of rounds per file (default 30).
+// `mbuild fuzz N` runs N rounds per file that way (the test runs 30).
 import "etch/etch";
 import "std/mem";
-import "std/env";
 import "std/conv";
 import "std/io";
 import "tutil";
@@ -102,11 +101,20 @@ fn fuzz_dir(dir: string, rounds: int64, o: EtchOpts*) {
   etch_buf_free(&file);
 }
 
-fn main() -> int32 {
+fn main(argc: int32, argv: cstring*) -> int32 {
   var rounds: int64 = 30;
-  match (env_get("ETCH_FUZZ")) {
-    case Some(v): { rounds = (int64)atoi(cstr(v, &malloc)); }
-    case None: { }
+  if (argc > 1) {
+    // argv is not memory --safe knows about: say where it is first
+    var a: uint8* = (uint8*)argv[1];
+    memory_region(a, 1);
+    var v: int64 = 0;
+    var i: int64 = 0;
+    while (i < 9 && a[i] >= '0' && a[i] <= '9') {
+      memory_region(a + i + 1, 1);
+      v = v * 10 + (int64)(a[i] - '0');
+      i = i + 1;
+    }
+    rounds = v;
   }
   if (rounds < 1) { rounds = 1; }
   t_seed(12345);

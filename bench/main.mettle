@@ -1,0 +1,114 @@
+// bench: time Etch's decoders, encoders and pixel tools on the files that
+// `mbuild bench` makes in .mbuild/bench. Prints megapixels per second (best
+// of several runs). tools/bench_ref.py times the same work with Pillow
+// (libpng and zlib, libjpeg-turbo) for comparison.
+import "etch/etch";
+import "std/io";
+import "std/mem";
+import "std/bench";
+
+var g_dir: string = ".mbuild/bench";
+
+fn mps(pixels: int64, us: int64) -> string {
+  if (us <= 0) { us = 1; }
+  var v: int64 = pixels * 10 / us;     // tenths of a megapixel per second
+  return "{v / 10}.{v % 10}";
+}
+
+fn report(what: string, pixels: int64, us: int64) {
+  println("{what}\t{mps(pixels, us)} MP/s\t{us / 1000} ms");
+}
+
+fn load(name: string, b: EtchBuf*) -> bool {
+  memset(b, 0, sizeof(EtchBuf));
+  var path: string = g_dir + "/" + name;
+  var rc: int32 = etch_file_read(path, b);
+  free(path.chars);
+  if (rc != 0) { println("missing {name}: run `mbuild bench`"); return false; }
+  return true;
+}
+
+fn bench_decode(what: string, name: string, runs: int32) {
+  var b: EtchBuf;
+  if (!load(name, &b)) { return; }
+  var best: int64 = -1;
+  var px: int64 = 0;
+  for r in 0..runs {
+    var img: EtchImage;
+    var t0: int64 = bench_time_us();
+    var rc: int32 = etch_decode(b.data, b.len, &img, (EtchOpts*)0);
+    var t: int64 = bench_time_us() - t0;
+    if (rc != 0) { println("{name}: {etch_error_text(rc)}"); etch_buf_free(&b); return; }
+    px = (int64)img.width * (int64)img.height;
+    etch_image_free(&img);
+    if (best < 0 || t < best) { best = t; }
+  }
+  report(what, px, best);
+  etch_buf_free(&b);
+}
+
+fn bench_encode(what: string, img: EtchImage*, fmt: int32, level: int32, runs: int32) {
+  var best: int64 = -1;
+  var size: int64 = 0;
+  for r in 0..runs {
+    var out: EtchBuf;
+    memset(&out, 0, sizeof(EtchBuf));
+    var t0: int64 = bench_time_us();
+    if (fmt == ETCH_FMT_PNG) { etch_png_encode(img, &out, level); }
+    else if (fmt == ETCH_FMT_JPEG) { etch_jpeg_encode(img, &out, level, true); }
+    else { etch_encode(img, fmt, &out); }
+    var t: int64 = bench_time_us() - t0;
+    size = out.len;
+    etch_buf_free(&out);
+    if (best < 0 || t < best) { best = t; }
+  }
+  println("{what}\t{mps((int64)img->width * (int64)img->height, best)} MP/s\t{best / 1000} ms\t{size / 1024} KiB");
+}
+
+fn bench_resize(what: string, img: EtchImage*, filter: int32, runs: int32) {
+  var best: int64 = -1;
+  for r in 0..runs {
+    var o: EtchImage;
+    var t0: int64 = bench_time_us();
+    etch_resize(img, img->width / 4, img->height / 4, filter, &o);
+    var t: int64 = bench_time_us() - t0;
+    etch_image_free(&o);
+    if (best < 0 || t < best) { best = t; }
+  }
+  report(what, (int64)img->width * (int64)img->height, best);
+}
+
+fn main() -> int32 {
+  println("Etch, 1920x1080, best of 5 (megapixels of the larger image per second)");
+  bench_decode("png decode rgb8", "photo.png", 5);
+  bench_decode("png decode rgba8", "photo_rgba.png", 5);
+  bench_decode("jpeg decode 4:2:0", "photo.jpg", 5);
+  bench_decode("jpeg decode progressive", "photo_prog.jpg", 5);
+  bench_decode("qoi decode", "photo.qoi", 5);
+  bench_decode("bmp decode", "photo.bmp", 5);
+  bench_decode("tga decode", "photo.tga", 5);
+  bench_decode("gif decode", "photo.gif", 5);
+  var b: EtchBuf;
+  if (!load("photo.png", &b)) { return 1; }
+  var img: EtchImage;
+  if (etch_decode(b.data, b.len, &img, (EtchOpts*)0) != 0) { return 1; }
+  etch_buf_free(&b);
+  bench_encode("png encode level 1", &img, ETCH_FMT_PNG, 1, 3);
+  bench_encode("png encode level 6", &img, ETCH_FMT_PNG, 6, 3);
+  bench_encode("jpeg encode q90", &img, ETCH_FMT_JPEG, 90, 3);
+  bench_encode("qoi encode", &img, ETCH_FMT_QOI, 0, 5);
+  bench_resize("resize 1/4 bilinear", &img, ETCH_FILTER_BILINEAR, 3);
+  bench_resize("resize 1/4 lanczos", &img, ETCH_FILTER_LANCZOS, 3);
+  var best: int64 = -1;
+  for r in 0..5 {
+    var o: EtchImage;
+    var t0: int64 = bench_time_us();
+    etch_convert(&img, ETCH_RGBA8, &o);
+    var t: int64 = bench_time_us() - t0;
+    etch_image_free(&o);
+    if (best < 0 || t < best) { best = t; }
+  }
+  report("convert rgb8 to rgba8", (int64)img.width * (int64)img.height, best);
+  etch_image_free(&img);
+  return 0;
+}

@@ -13,6 +13,7 @@ fn project() {
   mb_import_root("src");
   mb_bin("convert", "examples/convert/main.mettle");
   mb_bin("info", "examples/info/main.mettle");
+  mb_bin("bench", "bench/main.mettle");
   // `mbuild -p safe test`: every memory access is bounds checked. The fuzz
   // test runs here too, so a bad read stops it instead of passing quietly.
   mb_profile("safe");
@@ -22,4 +23,33 @@ fn project() {
 
 fn deps() {
   mb_dep_path("press", "../press");
+}
+
+// fuzz: run the fuzz test with N rounds per test file (default 300) in the
+// safe profile, where every memory access is bounds checked.
+fn cmd_fuzz(a: MbArgs*) -> int32 {
+  var n: string = "300";
+  if (mb_nargs(a) > 0) { n = mb_arg(a, 0); }
+  var rc: int32 = mb_sh("\"$MBUILD_EXE\" -p safe test fuzz");
+  if (rc != 0) { return rc; }
+  return mb_sh(".mbuild/test-bins/linux/safe/fuzz " + n);
+}
+
+// bench: make 1920x1080 test files in .mbuild/bench (needs ImageMagick and
+// cjpeg), time Etch on them in release, then Pillow if it is installed.
+fn cmd_bench(a: MbArgs*) -> int32 {
+  var d: string = ".mbuild/bench";
+  var make: string = "mkdir -p " + d + " && cd " + d + " && " +
+    "if [ ! -f photo.png ]; then " +
+    "magick -seed 11 -size 1920x1080 plasma:fractal -blur 0x2 -depth 8 photo.ppm && " +
+    "magick photo.ppm photo.png && " +
+    "magick photo.ppm \\( -size 1920x1080 gradient: \\) -alpha off -compose copy_opacity -composite photo_rgba.png && " +
+    "cjpeg -quality 90 photo.ppm > photo.jpg && cjpeg -quality 90 -progressive photo.ppm > photo_prog.jpg && " +
+    "magick photo.ppm photo.qoi && magick photo.ppm BMP3:photo.bmp && magick photo.ppm -compress RLE photo.tga && " +
+    "magick photo.ppm -colors 256 photo.gif; fi";
+  var rc: int32 = mb_sh(make);
+  if (rc != 0) { return rc; }
+  rc = mb_sh("\"$MBUILD_EXE\" run -r bench");
+  if (rc != 0) { return rc; }
+  return mb_sh("python3 tools/bench_ref.py " + d + " 2>/dev/null || true");
 }

@@ -25,6 +25,15 @@ fn main() -> int32 {
   t_eq("limit ok", (int64)etch_check_size(1000, 1000, ETCH_RGBA8, &l), 0);
   t_eq("limit big", (int64)etch_check_size(70000, 10, ETCH_RGBA8, &l), (int64)ETCH_E_LIMIT);
   t_eq("limit zero", (int64)etch_check_size(0, 10, ETCH_RGBA8, &l), (int64)ETCH_E_DATA);
+  var gf: EtchGlFormat = etch_gl_format(ETCH_RGBA8, true);
+  t_eq("gl internal", (int64)gf.internal, 0x8C43);
+  t_eq("gl format", (int64)gf.format, 0x1908);
+  t_eq("gl type", (int64)gf.type, 0x1401);
+  gf = etch_gl_format(ETCH_RGBF, false);
+  t_eq("gl float", (int64)gf.internal, 0x8815);
+  t_eq("gl align rgb8 w10", (int64)etch_gl_alignment(&img), 2);
+  t_eq("gl row length", (int64)etch_gl_row_length(&img), 0);
+  t_eq("gl view row length", (int64)etch_gl_row_length(&v), 10);
   etch_image_free(&c);
   etch_image_free(&img);
   return t_done("image");
