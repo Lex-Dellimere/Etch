@@ -1,0 +1,18 @@
+// mbuild.mettle: the project file for Etch. `mbuild help` lists its commands.
+//
+// Layout: src/etch.mettle is the facade; modules sit in src/core, src/ops
+// and src/fmt. Tests are tests/<name>_test.mettle, run with `mbuild test`
+// and `mbuild test -r`.
+import "mbuild/api";
+
+fn project() {
+  mb_package("etch", "0.1.0");
+  mb_meta("description", "images in pure Mettle: PNG, APNG, JPEG, QOI, BMP, TGA, GIF, HDR; convert, flip, crop, resize, sRGB");
+  mb_meta("license", "Apache-2.0");
+  mb_meta("repository", "https://github.com/Lex-Dellimere/Etch");
+  mb_import_root("src");
+}
+
+fn deps() {
+  mb_dep_path("press", "../press");
+}

@@ -1,0 +1,31 @@
+// EtchImage basics: formats, new, view, copy, limits.
+import "etch/etch";
+import "tutil";
+
+fn main() -> int32 {
+  t_eq("bpp rgba8", (int64)etch_format_bpp(ETCH_RGBA8), 4);
+  t_eq("bpp rgb16", (int64)etch_format_bpp(ETCH_RGB16), 6);
+  t_eq("bpp gaf", (int64)etch_format_bpp(ETCH_GAF), 8);
+  t_ok("bad fmt", !etch_format_ok(9));
+  var img: EtchImage;
+  t_eq("new", (int64)etch_image_new(&img, 10, 6, ETCH_RGB8), 0);
+  t_eq("stride", img.stride, 30);
+  var px: uint8* = etch_pixel(&img, 3, 2);
+  px[0] = 7;
+  var v: EtchImage;
+  t_eq("view", (int64)etch_image_view(&img, 2, 1, 100, 100, &v), 0);
+  t_eq("view w", (int64)v.width, 8);
+  t_eq("view h", (int64)v.height, 5);
+  t_eq("view px", (int64)etch_pixel(&v, 1, 1)[0], 7);
+  var c: EtchImage;
+  t_eq("copy", (int64)etch_image_copy(&v, &c), 0);
+  t_eq("copy stride", c.stride, 24);
+  t_ok("copy eq", etch_image_equal(&v, &c));
+  var l: EtchLimits = etch_default_limits();
+  t_eq("limit ok", (int64)etch_check_size(1000, 1000, ETCH_RGBA8, &l), 0);
+  t_eq("limit big", (int64)etch_check_size(70000, 10, ETCH_RGBA8, &l), (int64)ETCH_E_LIMIT);
+  t_eq("limit zero", (int64)etch_check_size(0, 10, ETCH_RGBA8, &l), (int64)ETCH_E_DATA);
+  etch_image_free(&c);
+  etch_image_free(&img);
+  return t_done("image");
+}
