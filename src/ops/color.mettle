@@ -4,7 +4,7 @@
 // 8-bit sRGB to linear loses detail in the darks; convert to ETCH_RGBAF or
 // a 16-bit format first if that matters.
 
-import { pow } from "std/math";
+import "std/math" as math;
 import "std/mem";
 import "../core/status";
 import "../core/image";
@@ -101,13 +101,13 @@ export fn etch_unpremultiply(img: EtchImage*) -> int32 {
 /// sRGB to linear for one value in 0..1.
 export fn etch_srgb_to_linear_f(v: float64) -> float64 {
   if (v <= 0.04045) { return v / 12.92; }
-  return pow((v + 0.055) / 1.055, 2.4);
+  return math.pow((v + 0.055) / 1.055, 2.4);
 }
 
 /// Linear to sRGB for one value in 0..1.
 export fn etch_linear_to_srgb_f(v: float64) -> float64 {
   if (v <= 0.0031308) { return v * 12.92; }
-  return 1.055 * pow(v, 1.0 / 2.4) - 0.055;
+  return 1.055 * math.pow(v, 1.0 / 2.4) - 0.055;
 }
 
 var g_lut8_lin: uint8* = 0;    // sRGB byte -> linear byte

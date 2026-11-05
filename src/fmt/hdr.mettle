@@ -2,7 +2,7 @@
 // usual -Y +X orientation, to RGBF (linear float). Encodes RGBF with
 // run-length scanlines.
 
-import { frexp, ldexp } from "std/math";
+import "std/math" as math;
 import "std/mem";
 import "../core/status";
 import "../core/image";
@@ -26,7 +26,7 @@ fn line_is(p: uint8*, n: int64, s: int64, e: int64, w: string) -> bool {
 
 fn rgbe_to(r: uint8*, o: float32*) {
   if (r[3] == 0) { o[0] = 0.0; o[1] = 0.0; o[2] = 0.0; return; }
-  var f: float64 = ldexp(1.0, (int32)r[3] - 136);
+  var f: float64 = math.ldexp(1.0, (int32)r[3] - 136);
   o[0] = (float32)((float64)r[0] * f);
   o[1] = (float32)((float64)r[1] * f);
   o[2] = (float32)((float64)r[2] * f);
@@ -134,7 +134,7 @@ fn to_rgbe(r: float32, g: float32, b: float32, q: uint8*) {
   if ((float64)b > v) { v = (float64)b; }
   if (v < 1e-32) { q[0] = 0; q[1] = 0; q[2] = 0; q[3] = 0; return; }
   var e: int32 = 0;
-  var m: float64 = frexp(v, &e);
+  var m: float64 = math.frexp(v, &e);
   var s: float64 = m * 256.0 / v;
   var rr: float64 = (float64)r * s;
   var gg: float64 = (float64)g * s;

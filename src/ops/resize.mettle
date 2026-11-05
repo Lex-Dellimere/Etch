@@ -10,7 +10,7 @@
 // color into the edges. Resizing happens in the stored values: convert to
 // linear light first (ops/color) for the most correct result on sRGB.
 
-import { sin } from "std/math";
+import "std/math" as math;
 import "std/mem";
 import "../core/status";
 import "../core/image";
@@ -38,7 +38,7 @@ fn support(f: int32) -> float64 {
 fn sinc(x: float64) -> float64 {
   if (x == 0.0) { return 1.0; }
   var px: float64 = x * 3.14159265358979323846;
-  return sin(px) / px;
+  return math.sin(px) / px;
 }
 
 fn filter_weight(f: int32, x0: float64) -> float64 {
