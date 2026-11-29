@@ -1,5 +1,4 @@
-// QOI, the "Quite OK Image" format (qoiformat.org): 8-bit RGB or RGBA,
-// lossless, very fast both ways.
+// QOI, the "Quite OK Image" format (qoiformat.org).
 
 import "std/mem";
 import "../core/status";
@@ -7,12 +6,10 @@ import "../core/image";
 import "../core/buf";
 import "common";
 
-/// True when the bytes start like a QOI file.
 export fn etch_qoi_is(p: uint8*, n: int64) -> bool {
   return n >= 14 && p[0] == 'q' && p[1] == 'o' && p[2] == 'i' && p[3] == 'f';
 }
 
-/// Decodes a QOI file into RGB8 or RGBA8 (as the file says).
 export fn etch_qoi_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) -> int32 {
   if (p == 0 || out == 0 || n < 0) { return ETCH_E_ARG; }
   if (n < 22) { return ETCH_E_TRUNC; }
@@ -89,8 +86,8 @@ export fn etch_qoi_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) ->
   return etch_finish(out, o);
 }
 
-/// Encodes an image as QOI. Formats other than RGB8 and RGBA8 are converted
-/// first. `linear` sets the header's colorspace byte.
+/// Formats other than RGB8 and RGBA8 are converted first. `linear` sets the
+/// header's colorspace byte.
 export fn etch_qoi_encode(src: EtchImage*, out: EtchBuf*, linear: bool) -> int32 {
   if (src == 0 || out == 0 || src->data == 0) { return ETCH_E_ARG; }
   var img: EtchImage;

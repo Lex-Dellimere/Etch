@@ -1,7 +1,4 @@
-// JPEG encoder: baseline, Huffman coded, 4:2:0 or 4:4:4 color or gray.
-// Uses the standard quantization tables scaled by quality (as libjpeg's
-// -quality) and the standard Huffman tables. The forward DCT is the float
-// AAN method.
+// JPEG encoder: baseline, Huffman coded, 4:2:0 or 4:4:4 color, or gray.
 
 import "std/mem";
 import "../core/status";
@@ -41,7 +38,7 @@ struct JEnc {
   dc: HCode[2];
   ac: HCode[2];
   q: int32[128];         // natural order, luma then chroma
-  fd: float32[128];      // 1 / divisor, natural order
+  fd: float32[128];
   pred: int32[3];
 }
 
@@ -125,7 +122,6 @@ fn fdct8(d: float32*, step: int64) {
   d[step * 7] = z11 - z4;
 }
 
-// Codes one 8x8 block of samples (already minus 128). t is 0 for luma.
 fn code_block(e: JEnc*, blk: float32*, t: int32, ci: int32) {
   for r in 0..8 { fdct8(blk + r * 8, 1); }
   for c in 0..8 { fdct8(blk + c, 8); }
@@ -176,10 +172,8 @@ fn put_dht(out: EtchBuf*, cls: int32, id: int32, bits: int32*, vals: int32*, n: 
   for i in 0..n { etch_buf_push(out, vals[i]); }
 }
 
-/// Encodes an image as a baseline JPEG. quality is 1 to 100 (as libjpeg).
-/// With `subsample`, color is stored at half size each way (4:2:0), the
-/// usual choice; without it, 4:4:4. Gray images stay gray. Alpha is
-/// dropped; other formats are converted to 8-bit first.
+/// quality is 1 to 100. With `subsample`, color is stored at half size each way
+/// (4:2:0), else 4:4:4. Alpha is dropped.
 export fn etch_jpeg_encode(src: EtchImage*, out: EtchBuf*, quality: int32, subsample: bool) -> int32 {
   if (src == 0 || out == 0 || src->data == 0 || !etch_format_ok(src->format)) { return ETCH_E_ARG; }
   if (src->width > 65535 || src->height > 65535) { return ETCH_E_ARG; }
@@ -220,7 +214,6 @@ export fn etch_jpeg_encode(src: EtchImage*, out: EtchBuf*, quality: int32, subsa
   }
   var w: int64 = (int64)img.width;
   var h: int64 = (int64)img.height;
-  // headers
   etch_buf_push(out, 255);
   etch_buf_push(out, 216);
   marker(out, 224, 16);
@@ -228,7 +221,7 @@ export fn etch_jpeg_encode(src: EtchImage*, out: EtchBuf*, quality: int32, subsa
   etch_buf_append(out, jfif.chars, 4);
   etch_buf_push(out, 0);
   etch_buf_push(out, 1); etch_buf_push(out, 1);    // version 1.1
-  etch_buf_push(out, 0);                           // no units
+  etch_buf_push(out, 0);
   etch_buf_u16be(out, 1); etch_buf_u16be(out, 1);
   etch_buf_push(out, 0); etch_buf_push(out, 0);
   var ntab: int32 = 2;
@@ -269,11 +262,9 @@ export fn etch_jpeg_encode(src: EtchImage*, out: EtchBuf*, quality: int32, subsa
     etch_buf_push(out, 3); etch_buf_push(out, 17);
   }
   etch_buf_push(out, 0); etch_buf_push(out, 63); etch_buf_push(out, 0);
-  // data
   var blk: float32[64];
   var mcu: int64 = 8;
   if (subsample && !gray) { mcu = 16; }
-  // Y, Cb, Cr for one MCU, full resolution.
   var ys: float32[256];
   var cbs: float32[256];
   var crs: float32[256];

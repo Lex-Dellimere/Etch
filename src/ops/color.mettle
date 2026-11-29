@@ -1,8 +1,4 @@
 // Alpha and color space: premultiplied alpha, sRGB and linear light.
-//
-// Every function works in place on any format and leaves alpha alone.
-// 8-bit sRGB to linear loses detail in the darks; convert to ETCH_RGBAF or
-// a 16-bit format first if that matters.
 
 import "std/math" as math;
 import "std/mem";
@@ -110,8 +106,8 @@ export fn etch_linear_to_srgb_f(v: float64) -> float64 {
   return 1.055 * math.pow(v, 1.0 / 2.4) - 0.055;
 }
 
-var g_lut8_lin: uint8* = 0;    // sRGB byte -> linear byte
-var g_lut8_srgb: uint8* = 0;   // linear byte -> sRGB byte
+var g_lut8_lin: uint8* = 0;
+var g_lut8_srgb: uint8* = 0;
 var g_lut16_lin: uint16* = 0;
 var g_lut16_srgb: uint16* = 0;
 
@@ -187,8 +183,8 @@ fn apply_curve(img: EtchImage*, to_linear: bool) -> int32 {
   return ETCH_OK;
 }
 
-/// Turns sRGB-encoded color into linear light, in place.
+/// Turns sRGB-encoded color into linear light, in place. 8-bit input loses
+/// detail in the darks; convert to a 16-bit or float format first.
 export fn etch_srgb_to_linear(img: EtchImage*) -> int32 { return apply_curve(img, true); }
 
-/// Turns linear-light color into sRGB, in place.
 export fn etch_linear_to_srgb(img: EtchImage*) -> int32 { return apply_curve(img, false); }

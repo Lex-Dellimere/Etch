@@ -9,7 +9,6 @@ fn main() -> int32 {
     var p: uint8* = etch_pixel(&img, x, y);
     p[0] = (uint8)(x * 60); p[1] = (uint8)(y * 100); p[2] = 7;
   } }
-  // convert round trips
   var a: EtchImage;
   t_eq("to rgba8", (int64)etch_convert(&img, ETCH_RGBA8, &a), 0);
   t_eq("alpha 255", (int64)etch_pixel(&a, 2, 1)[3], 255);
@@ -25,7 +24,6 @@ fn main() -> int32 {
   var g: EtchImage;
   etch_convert(&img, ETCH_GRAY8, &g);
   t_eq("gray", (int64)etch_pixel(&g, 1, 1)[0], (60 * 77 + 100 * 150 + 7 * 29 + 128) >> 8);
-  // flips and rotation
   var f: EtchImage;
   etch_image_copy(&img, &f);
   etch_flip_h(&f);
@@ -43,11 +41,9 @@ fn main() -> int32 {
   var r2: EtchImage;
   etch_rotate(&r, 270, &r2);
   t_ok("rot back", etch_image_equal(&img, &r2));
-  // crop
   var cr: EtchImage;
   etch_crop(&img, 1, 1, 2, 2, &cr);
   t_eq("crop", (int64)etch_pixel(&cr, 0, 0)[0], 60);
-  // premultiply
   var pm: EtchImage;
   etch_image_new(&pm, 1, 1, ETCH_RGBA8);
   pm.data[0] = 200; pm.data[1] = 100; pm.data[2] = 0; pm.data[3] = 128;
@@ -55,7 +51,6 @@ fn main() -> int32 {
   t_eq("premul", (int64)pm.data[0], 100);
   etch_unpremultiply(&pm);
   t_eq("unpremul", (int64)pm.data[0], 199);
-  // sRGB
   var s: EtchImage;
   etch_image_new(&s, 1, 1, ETCH_RGBF);
   var sf: float32* = (float32*)s.data;

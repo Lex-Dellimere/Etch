@@ -1,7 +1,4 @@
-// convert: read an image in any format Etch knows and write it in another,
-// picked by the output file's extension.
-//
-//   mbuild run convert -- photo.jpg photo.png
+// convert: read an image in any format and write it in the format of the output extension.
 import "etch/etch";
 import "std/io";
 import "std/conv";

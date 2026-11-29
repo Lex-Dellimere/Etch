@@ -1,14 +1,4 @@
-// OpenGL upload helpers: the enums glTexImage2D wants for an EtchImage.
-// Etch does not call OpenGL (Glint does); it only knows the numbers.
-//
-//   var t: EtchGlFormat = etch_gl_format(img.format, true);
-//   glPixelStorei(GL_UNPACK_ALIGNMENT, etch_gl_alignment(&img));
-//   glPixelStorei(GL_UNPACK_ROW_LENGTH, etch_gl_row_length(&img));
-//   glTexImage2D(GL_TEXTURE_2D, 0, (int32)t.internal, img.width, img.height,
-//                0, t.format, t.type, img.data);
-//
-// Rows in Etch run top to bottom; GL's texture origin is the bottom left.
-// Flip with etch_flip_v, or flip your texture coordinates.
+// OpenGL upload enums for an EtchImage. Etch does not call OpenGL; it only knows the numbers.
 
 import "../core/image";
 
@@ -19,14 +9,12 @@ export struct EtchGlFormat {
 }
 
 /// The GL internal format, pixel format and type for an Etch format. With
-/// `srgb`, 8-bit RGB and RGBA use the sRGB internal formats, so the GPU
-/// turns them to linear light when sampling (what color images want; not
-/// for normal maps or data). Gray formats map to GL_RED and GL_RG.
+/// `srgb`, 8-bit RGB and RGBA use the sRGB internal formats (for color images,
+/// not normal maps or data).
 export fn etch_gl_format(fmt: int32, srgb: bool) -> EtchGlFormat {
   var r: EtchGlFormat;
   var c: int32 = fmt & 7;
   var kind: int32 = fmt >> 4;
-  // GL_RED, GL_RG, GL_RGB, GL_RGBA
   if (c == 1) { r.format = 0x1903; } else if (c == 2) { r.format = 0x8227; }
   else if (c == 3) { r.format = 0x1907; } else { r.format = 0x1908; }
   if (kind == 0) {

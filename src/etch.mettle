@@ -1,13 +1,4 @@
-// Etch: images for Mettle, written in pure Mettle.
-//
-//   import "etch/etch";
-//
-// This file has no exports of its own, so it re-exports every module below.
-// All exported names start with etch_, Etch or ETCH_.
-//
-//   core/  status codes, EtchImage and formats, EtchBuf, files, EtchAnim
-//   ops/   convert, flip, crop, rotate, resize, alpha, sRGB, OpenGL formats
-//   fmt/   PNG, APNG, JPEG, QOI, BMP, TGA, GIF, HDR, PNM, and loading by name
+// Etch: images for Mettle. Re-exports core/, ops/ and fmt/.
 
 import "etch/core/status";
 import "etch/core/image";

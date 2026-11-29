@@ -1,25 +1,14 @@
-// JPEG decoder: baseline and extended (SOF0, SOF1) and progressive (SOF2)
-// Huffman JPEGs, 8-bit samples, gray, YCbCr, RGB, CMYK and YCCK, any
-// sampling factors, restart markers.
-//
-// The math follows libjpeg's defaults (the "islow" integer IDCT, fancy
-// chroma upsampling, its fixed-point YCbCr to RGB), so the pixels match
-// djpeg closely. Gray files give GRAY8, everything else RGB8.
-//
-// Not supported: arithmetic coding, 12-bit samples, lossless and
-// hierarchical JPEG (all rare). They give ETCH_E_UNSUPPORTED.
+// JPEG decoder: baseline, extended and progressive Huffman, 8-bit samples; no arithmetic, 12-bit, lossless or hierarchical.
 
 import "std/mem";
 import "../core/status";
 import "../core/image";
 import "common";
 
-/// True when the bytes start with a JPEG SOI marker.
 export fn etch_jpeg_is(p: uint8*, n: int64) -> bool {
   return n >= 3 && p[0] == 255 && p[1] == 216 && p[2] == 255;
 }
 
-// Natural order of the zigzag positions, with guard entries past 63.
 const DEZIG: int32[80] = [
   0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5,
   12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
@@ -44,14 +33,14 @@ struct JComp {
   h: int32;
   v: int32;
   tq: int32;
-  hd: int32;            // DC table
-  ha: int32;            // AC table
+  hd: int32;
+  ha: int32;
   dc_pred: int32;
-  bw: int32;            // blocks across and down, padded to whole MCUs
+  bw: int32;
   bh: int32;
-  cw: int32;            // samples across and down that are real
+  cw: int32;
   ch: int32;
-  plane: uint8*;        // bw*8 x bh*8 samples
+  plane: uint8*;
   coef: int16*;         // progressive only: 64 per block
 }
 
@@ -59,14 +48,13 @@ struct Jpg {
   p: uint8*;
   n: int64;
   pos: int64;
-  // bit reader
   buf: uint32;
   bits: int32;
   nomore: bool;
   marker: int32;        // marker met inside entropy data, or -1
   hdc: JHuff[4];
   hac: JHuff[4];
-  q: int32[256];        // 4 tables, natural order
+  q: int32[256];
   qok: int32[4];
   comps: JComp[4];
   nc: int32;
@@ -78,7 +66,6 @@ struct Jpg {
   mcuy: int32;
   progressive: bool;
   restart: int32;
-  // current scan
   order: int32[4];
   ns: int32;
   ss: int32;
@@ -139,8 +126,6 @@ fn build_huff(t: JHuff*, counts: uint8*, syms: uint8*, total: int32) -> bool {
   return true;
 }
 
-// ---- bit reader ----
-
 fn grow(j: Jpg*) {
   while (j->bits <= 24) {
     var b: uint32 = 0;
@@ -200,7 +185,6 @@ fn getbit(j: Jpg*) -> int32 {
   return (int32)v;
 }
 
-// Reads n bits as a signed coefficient (JPEG's "extend").
 fn receive(j: Jpg*, n: int32) -> int32 {
   if (n == 0) { return 0; }
   if (n > 16) { return 0; }
@@ -218,7 +202,7 @@ fn reset_bits(j: Jpg*) {
   j->eobrun = 0;
 }
 
-// ---- IDCT (libjpeg's jidctint, "islow") ----
+// IDCT after libjpeg's jidctint (islow)
 
 fn idct_block(inp: int32*, out: uint8*, stride: int64) {
   var ws: int32[64];
@@ -328,8 +312,6 @@ fn idct_block(inp: int32*, out: uint8*, stride: int64) {
   }
 }
 
-// ---- markers ----
-
 fn rd16(j: Jpg*) -> int32 {
   if (j->pos + 2 > j->n) { j->pos = j->n; return -1; }
   var v: int32 = ((int32)j->p[j->pos] << 8) | (int32)j->p[j->pos + 1];
@@ -337,7 +319,6 @@ fn rd16(j: Jpg*) -> int32 {
   return v;
 }
 
-// Next marker code, skipping junk between segments. -1 at the end.
 fn next_marker(j: Jpg*) -> int32 {
   while (j->pos < j->n) {
     if (j->p[j->pos] != 255) { j->pos = j->pos + 1; continue; }
@@ -423,7 +404,6 @@ fn read_sof(j: Jpg*, end: int64, o: EtchOpts*) -> int32 {
   }
   j->mcux = (j->w + j->hmax * 8 - 1) / (j->hmax * 8);
   j->mcuy = (j->h + j->vmax * 8 - 1) / (j->vmax * 8);
-  // The planes, padded to whole MCUs.
   var budget: int64 = 0;
   for i in 0..j->nc {
     var c: JComp* = &j->comps[i];
@@ -484,8 +464,6 @@ fn read_sos(j: Jpg*, end: int64) -> int32 {
   }
   return ETCH_OK;
 }
-
-// ---- entropy-coded data ----
 
 fn decode_block(j: Jpg*, c: JComp*, blk: int32*) -> bool {
   for i in 0..64 { blk[i] = 0; }
@@ -562,7 +540,6 @@ fn prog_ac(j: Jpg*, c: JComp*, co: int16*) -> bool {
     }
     return true;
   }
-  // refinement
   var bit: int32 = 1 << j->al;
   if (j->eobrun > 0) {
     j->eobrun = j->eobrun - 1;
@@ -608,7 +585,6 @@ fn prog_ac(j: Jpg*, c: JComp*, co: int16*) -> bool {
   return true;
 }
 
-// Handles a restart interval boundary. False when the data is broken.
 fn do_restart(j: Jpg*) -> bool {
   if (j->bits < 24) { grow(j); }
   if (j->marker < 208 || j->marker > 215) { return false; }
@@ -634,7 +610,6 @@ fn decode_scan(j: Jpg*) -> int32 {
   var blk: int32[64];
   var left: int32 = j->restart;
   if (j->ns == 1) {
-    // Non-interleaved: the component's own blocks, in raster order.
     var c: JComp* = &j->comps[j->order[0]];
     var w: int32 = (c->cw + 7) / 8;
     var h: int32 = (c->ch + 7) / 8;
@@ -674,7 +649,6 @@ fn decode_scan(j: Jpg*) -> int32 {
   return ETCH_OK;
 }
 
-// Progressive: dequantize and IDCT every block once all scans are in.
 fn finish_progressive(j: Jpg*) {
   var blk: int32[64];
   for i in 0..j->nc {
@@ -691,16 +665,14 @@ fn finish_progressive(j: Jpg*) {
   }
 }
 
-// ---- upsampling and color ----
-
 fn clamp8(v: int32) -> uint8 {
   if (v < 0) { return 0; }
   if (v > 255) { return 255; }
   return (uint8)v;
 }
 
-// One full-width row y of component c into out (j->w samples), using
-// libjpeg's "fancy" triangle filters for 2x factors.
+// Row y of component c into out (j->w samples), with libjpeg's fancy triangle
+// filters for 2x factors.
 fn upsample_row(j: Jpg*, c: JComp*, y: int32, out: uint8*, tmp: uint8*) {
   var stride: int64 = (int64)c->bw * 8;
   var fh: int32 = j->hmax / c->h;
@@ -713,7 +685,6 @@ fn upsample_row(j: Jpg*, c: JComp*, y: int32, out: uint8*, tmp: uint8*) {
     return;
   }
   if (!exact || fh > 2 || fv > 2) {
-    // plain replication
     var sy: int64 = (int64)y * (int64)c->v / (int64)j->vmax;
     var row: uint8* = c->plane + sy * stride;
     for x in 0..w { out[x] = row[x * (int64)c->h / (int64)j->hmax]; }
@@ -733,7 +704,6 @@ fn upsample_row(j: Jpg*, c: JComp*, y: int32, out: uint8*, tmp: uint8*) {
       for x in 0..w { out[x] = (uint8)(((int32)src[x] * 3 + (int32)far[x] + bias) >> 2); }
       return;
     }
-    // h2v2
     var sums: int32* = (int32*)tmp;
     for x in 0..cw { sums[x] = (int32)src[x] * 3 + (int32)far[x]; }
     if (cw == 1) {
@@ -753,7 +723,6 @@ fn upsample_row(j: Jpg*, c: JComp*, y: int32, out: uint8*, tmp: uint8*) {
     if (l * 2 + 1 < w) { out[l * 2 + 1] = (uint8)((sums[l] * 4 + 7) >> 4); }
     return;
   }
-  // h2v1
   if (cw == 1) {
     for x in 0..w { out[x] = src[0]; }
     return;
@@ -844,13 +813,12 @@ fn output(j: Jpg*, img: EtchImage*) -> int32 {
   return ETCH_OK;
 }
 
-/// Basic facts from a JPEG's frame header, without decoding.
 export struct EtchJpegInfo {
   width: int32;
   height: int32;
   components: int32;
   progressive: bool;
-  format: int32;       // ETCH_GRAY8 or ETCH_RGB8
+  format: int32;
 }
 
 fn jpeg_run(p: uint8*, n: int64, j: Jpg*, img: EtchImage*, o: EtchOpts*, info_only: bool) -> int32 {
@@ -865,8 +833,8 @@ fn jpeg_run(p: uint8*, n: int64, j: Jpg*, img: EtchImage*, o: EtchOpts*, info_on
   var m: int32 = next_marker(j);
   while (true) {
     if (m < 0) { break; }
-    if (m == 217) { break; }                          // EOI
-    if (m >= 208 && m <= 215) { m = next_marker(j); continue; }   // stray RSTn
+    if (m == 217) { break; }
+    if (m >= 208 && m <= 215) { m = next_marker(j); continue; }
     if (m == 1) { m = next_marker(j); continue; }
     var len: int32 = rd16(j);
     if (len < 2) { return ETCH_E_TRUNC; }
@@ -893,7 +861,6 @@ fn jpeg_run(p: uint8*, n: int64, j: Jpg*, img: EtchImage*, o: EtchOpts*, info_on
       if (len != 4) { return ETCH_E_DATA; }
       j->restart = ((int32)p[j->pos] << 8) | (int32)p[j->pos + 1];
     } else if (m == 238) {
-      // APP14 "Adobe"
       if (len >= 14 && p[j->pos] == 'A' && p[j->pos + 1] == 'd' && p[j->pos + 2] == 'o' && p[j->pos + 3] == 'b' && p[j->pos + 4] == 'e') {
         j->adobe = true;
         j->transform = (int32)p[j->pos + 11];
@@ -936,7 +903,6 @@ fn jpeg_run(p: uint8*, n: int64, j: Jpg*, img: EtchImage*, o: EtchOpts*, info_on
   return rc2;
 }
 
-/// Reads a JPEG's size and kind without decoding it.
 export fn etch_jpeg_info(p: uint8*, n: int64, info: EtchJpegInfo*) -> int32 {
   if (info == 0) { return ETCH_E_ARG; }
   var j: Jpg* = new Jpg;
@@ -957,7 +923,6 @@ export fn etch_jpeg_info(p: uint8*, n: int64, info: EtchJpegInfo*) -> int32 {
   return rc;
 }
 
-/// Decodes a JPEG file into GRAY8 or RGB8.
 export fn etch_jpeg_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) -> int32 {
   if (out == 0) { return ETCH_E_ARG; }
   var j: Jpg* = new Jpg;

@@ -1,5 +1,4 @@
-// PNM: binary PGM (P5), PPM (P6) and PAM (P7), 8 or 16 bits. A handy plain
-// format for tests and for piping to other tools.
+// PNM: binary PGM (P5), PPM (P6) and PAM (P7), 8 or 16 bits.
 
 import "std/mem";
 import "../core/status";
@@ -8,7 +7,6 @@ import "../core/buf";
 import "../ops/convert";
 import "common";
 
-/// True when the bytes start like a binary PNM file.
 export fn etch_pnm_is(p: uint8*, n: int64) -> bool {
   return n >= 3 && p[0] == 'P' && (p[1] == '5' || p[1] == '6' || p[1] == '7') &&
     (p[2] == ' ' || p[2] == '\n' || p[2] == '\r' || p[2] == '\t');
@@ -16,7 +14,6 @@ export fn etch_pnm_is(p: uint8*, n: int64) -> bool {
 
 fn space(c: uint8) -> bool { return c == ' ' || c == '\n' || c == '\r' || c == '\t'; }
 
-// Reads the next number, skipping white space and # comments.
 fn num(p: uint8*, n: int64, pos: int64*) -> int64 {
   var i: int64 = *pos;
   while (i < n) {
@@ -41,7 +38,6 @@ fn word_is(p: uint8*, n: int64, i: int64, w: string) -> bool {
   return true;
 }
 
-/// Decodes a PGM, PPM or PAM file (gray, gray+alpha, RGB or RGBA).
 export fn etch_pnm_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) -> int32 {
   if (p == 0 || out == 0 || n < 0) { return ETCH_E_ARG; }
   if (!etch_pnm_is(p, n)) { return ETCH_E_DATA; }

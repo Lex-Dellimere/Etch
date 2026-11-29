@@ -1,6 +1,4 @@
-// GIF decoder: GIF87a and GIF89a, global and local palettes, transparency,
-// interlacing and animation (disposal methods, NETSCAPE loop count).
-// Frames come out composed onto the full canvas as RGBA8.
+// GIF decoder: frames come out composed onto the full canvas as RGBA8.
 
 import "std/mem";
 import "../core/status";
@@ -8,21 +6,19 @@ import "../core/image";
 import "../core/anim";
 import "common";
 
-/// True when the bytes start like a GIF file.
 export fn etch_gif_is(p: uint8*, n: int64) -> bool {
   return n >= 13 && p[0] == 'G' && p[1] == 'I' && p[2] == 'F' && p[3] == '8' &&
     (p[4] == '7' || p[4] == '9') && p[5] == 'a';
 }
 
-// Reads a run of data sub-blocks as one bit stream, LSB first.
 struct GBits {
   p: uint8*;
   n: int64;
-  pos: int64;     // next byte in the file
+  pos: int64;
   left: int64;    // bytes left in the current sub-block
   acc: uint32;
   nacc: int32;
-  done: bool;     // reached the 0 terminator
+  done: bool;
 }
 
 fn gb_byte(b: GBits*) -> int32 {
@@ -53,7 +49,6 @@ fn gb_code(b: GBits*, size: int32) -> int32 {
   return c;
 }
 
-// Skips the rest of a sub-block run (after the image data or an extension).
 fn gb_finish(b: GBits*) {
   b->pos = b->pos + b->left;
   b->left = 0;
@@ -184,7 +179,6 @@ fn gif_run(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*, first_only: bool) ->
   var delay: int32 = 0;
   var trans: int32 = -1;
   var dispose: int32 = 0;
-  // the last frame's rectangle and disposal, applied before the next frame
   var ldisp: int32 = 0;
   var lx: int64 = 0;
   var ly: int64 = 0;
@@ -267,7 +261,6 @@ fn gif_run(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*, first_only: bool) ->
     }
     gb_finish(&bits);
     pos = bits.pos;
-    // Undo the previous frame as its disposal says.
     if (a->count > 0) {
       if (ldisp == 2) {
         for r in ly..(ly + lh) {
@@ -288,7 +281,6 @@ fn gif_run(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*, first_only: bool) ->
       }
       memcpy(prev.data, canvas.data, canvas.stride * sh);
     }
-    // Draw the frame.
     if (px != 0) {
       var interlaced: bool = (ff & 64) != 0;
       var row: int64 = 0;
@@ -352,13 +344,11 @@ fn gif_run(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*, first_only: bool) ->
   return rc;
 }
 
-/// Decodes every frame of a GIF.
 export fn etch_gif_decode_anim(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*) -> int32 {
   if (a == 0) { return ETCH_E_ARG; }
   return gif_run(p, n, a, o, false);
 }
 
-/// Decodes the first frame of a GIF as RGBA8.
 export fn etch_gif_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) -> int32 {
   if (out == 0) { return ETCH_E_ARG; }
   var a: EtchAnim;

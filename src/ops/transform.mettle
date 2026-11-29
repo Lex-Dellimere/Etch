@@ -26,7 +26,6 @@ export fn etch_flip_v(img: EtchImage*) -> int32 {
   return ETCH_OK;
 }
 
-/// Flips an image left to right in place.
 export fn etch_flip_h(img: EtchImage*) -> int32 {
   if (img == 0 || img->data == 0) { return ETCH_E_ARG; }
   var bpp: int64 = (int64)etch_format_bpp(img->format);
@@ -76,7 +75,6 @@ export fn etch_rotate(src: EtchImage*, degrees: int32, out: EtchImage*) -> int32
   return ETCH_OK;
 }
 
-/// Makes a new image from the rectangle x, y, w, h of src (clipped).
 export fn etch_crop(src: EtchImage*, x: int32, y: int32, w: int32, h: int32, out: EtchImage*) -> int32 {
   var v: EtchImage;
   var rc: int32 = etch_image_view(src, x, y, w, h, &v);

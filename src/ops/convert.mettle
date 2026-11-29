@@ -1,19 +1,8 @@
 // Converting between pixel formats.
-//
-//   var rgba: EtchImage;
-//   etch_convert(&img, ETCH_RGBA8, &rgba);   // new image
-//
-// Rules: gray from color uses the Rec. 601 weights (0.299, 0.587, 0.114).
-// A missing alpha channel becomes fully opaque, and an alpha channel the
-// target lacks is dropped (no blending). 8 to 16 bits multiplies by 257,
-// 16 to 8 bits rounds. Float channels are 0..1 and are clamped when they go
-// to integers. No sRGB or gamma change happens here: see ops/color.
 
 import "std/mem";
 import "../core/status";
 import "../core/image";
-
-// ---- 8-bit RGBA rows ----
 
 fn u8_unpack(s: uint8*, c: int32, w: int64, d: uint8*) {
   if (c == 4) { memcpy(d, s, w * 4); return; }
@@ -66,8 +55,6 @@ fn u8_pack(s: uint8*, c: int32, w: int64, d: uint8*) {
   }
 }
 
-// ---- 16-bit RGBA rows (covers u8 and u16 on either side) ----
-
 fn u16_unpack(s: uint8*, fmt: int32, w: int64, d: uint16*) {
   var c: int64 = (int64)(fmt & 7);
   var wide: bool = (fmt >> 4) == 1;
@@ -108,9 +95,6 @@ fn u16_pack(s: uint16*, fmt: int32, w: int64, d: uint8*) {
   }
 }
 
-// ---- float RGBA rows (any format) ----
-
-/// Reads one row of any format as float RGBA (0..1 for integer formats).
 export fn etch_row_to_f32(s: uint8*, fmt: int32, w: int64, d: float32*) {
   var c: int64 = (int64)(fmt & 7);
   var kind: int32 = fmt >> 4;
@@ -142,7 +126,6 @@ fn clamp01(v: float32) -> float32 {
   return 0.0;   // also NaN
 }
 
-/// Writes one row of float RGBA into any format.
 export fn etch_row_from_f32(s: float32*, fmt: int32, w: int64, d: uint8*) {
   var c: int64 = (int64)(fmt & 7);
   var kind: int32 = fmt >> 4;
@@ -165,8 +148,9 @@ export fn etch_row_from_f32(s: float32*, fmt: int32, w: int64, d: uint8*) {
   }
 }
 
-/// Converts src into dst, which must already have the same size. Any
-/// formats work; src and dst must not overlap.
+/// Converts src into dst, which must have the same size and not overlap src.
+/// Gray from color uses Rec. 601 weights; a missing alpha becomes opaque, an
+/// extra alpha is dropped; 8 to 16 bits multiplies by 257; floats clamp.
 export fn etch_convert_into(src: EtchImage*, dst: EtchImage*) -> int32 {
   if (src == 0 || dst == 0 || src->data == 0 || dst->data == 0) { return ETCH_E_ARG; }
   if (src->width != dst->width || src->height != dst->height) { return ETCH_E_ARG; }
@@ -183,8 +167,8 @@ export fn etch_convert_into(src: EtchImage*, dst: EtchImage*) -> int32 {
   }
   var sk: int32 = sf >> 4;
   var dk: int32 = df >> 4;
-  var path: int32 = 2;                  // float
-  if (sk == 0 && dk == 0) { path = 0; } // 8-bit
+  var path: int32 = 2;
+  if (sk == 0 && dk == 0) { path = 0; }
   else if (sk != 2 && dk != 2) { path = 1; }
   var tmp: uint8* = (uint8*)malloc(w * 16);
   if (tmp == 0) { return ETCH_E_MEM; }
@@ -206,7 +190,6 @@ export fn etch_convert_into(src: EtchImage*, dst: EtchImage*) -> int32 {
   return ETCH_OK;
 }
 
-/// Makes a new image holding src converted to fmt.
 export fn etch_convert(src: EtchImage*, fmt: int32, out: EtchImage*) -> int32 {
   if (src == 0 || out == 0 || src->data == 0 || !etch_format_ok(fmt)) { return ETCH_E_ARG; }
   var tmp: EtchImage;
@@ -218,8 +201,7 @@ export fn etch_convert(src: EtchImage*, fmt: int32, out: EtchImage*) -> int32 {
   return ETCH_OK;
 }
 
-/// Converts an image to fmt in place: the old pixels are freed and replaced.
-/// Does nothing when it is already in fmt.
+/// Frees the old pixels. Does nothing when it is already in fmt.
 export fn etch_convert_self(img: EtchImage*, fmt: int32) -> int32 {
   if (img == 0) { return ETCH_E_ARG; }
   if (img->format == fmt) { return ETCH_OK; }

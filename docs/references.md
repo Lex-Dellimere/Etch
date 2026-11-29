@@ -1,6 +1,6 @@
 # References
 
-What Etch follows, where its methods come from, and how it is checked.
+Specifications Etch follows and the projects its methods come from.
 
 ## Standards
 
@@ -21,61 +21,16 @@ What Etch follows, where its methods come from, and how it is checked.
 | Gray from color | ITU-R BT.601 luma weights |
 | OpenGL formats | The OpenGL 4.6 Core Profile specification (internal formats and pixel transfer) |
 
-## Where the methods come from
+## Methods
 
-No code was copied; the methods below were rewritten in Mettle. None of
-these projects is GPL.
+Rewritten in Mettle; no code was copied.
 
-- **libjpeg / libjpeg-turbo** (IJG license, BSD-3-Clause). The decoder's
-  integer IDCT is the "islow" method of `jidctint.c` (Loeffler, Ligtenberg
-  and Moschytz, with the same 13-bit constants and rounding). Chroma
-  upsampling uses the "fancy" triangle filters of `jdsample.c` for 2:1
-  factors (h2v1, h1v2, h2v2) and plain replication for the rest, and the
-  YCbCr to RGB tables are those of `jdcolor.c`. Matching these exactly is why
-  Etch's output equals `djpeg`'s. The encoder's quality scaling
-  (`jpeg_quality_scaling`) and the standard tables of ITU-T T.81 Annex K are
-  the same as libjpeg's.
-- **stb_image** (public domain or MIT). The JPEG Huffman decoder's 9-bit
-  fast lookup table with a slow path through `maxcode`, the 32-bit bit
-  buffer that stops at markers, the progressive refinement steps, and the
-  treatment of inverted Adobe CMYK. Its broad, forgiving approach to BMP and
-  TGA variants guided what Etch accepts.
-- **stb_image_write** (public domain or MIT). The encoder's float AAN
-  forward DCT and folding the DCT scale factors into the quantizer.
-- **libspng and libpng** (BSD-2-Clause, libpng license). Chunk policy: check
-  every CRC, refuse a damaged needed chunk, drop a damaged extra one,
-  refuse unknown needed chunks. The encoder's filter choice is libpng's
-  heuristic: per row, the filter with the smallest sum of absolute
-  differences.
-- **The QOI reference, qoi.h** (MIT). Encoder and decoder follow it step for
-  step, including the index update after every chunk.
-- **Pillow's resampling and stb_image_resize** (MIT-CMU, public domain).
-  Separable resizing with precomputed weights per output pixel, the filter
-  support widened by the shrink factor so every source pixel counts, and
-  premultiplied alpha during filtering. Kernels: Catmull-Rom; Mitchell and
-  Netravali, "Reconstruction Filters in Computer Graphics" (1988), with
-  B = C = 1/3; Lanczos with three lobes.
-- **GIF LZW** follows the GIF89a specification's appendix, with the usual
-  prefix/suffix tables and the KwKwK case; disposal and composition follow
-  what browsers do (background clears to transparent).
-- **Bit widening** of 5 and 6-bit channels by repeating their bits, as
-  libpng and ImageMagick do.
+- libjpeg and libjpeg-turbo (IJG license): the "islow" integer IDCT of `jidctint.c`, the "fancy" chroma upsampling of `jdsample.c`, the color tables of `jdcolor.c`, and quality scaling.
+- stb_image and stb_image_write (public domain or MIT): the JPEG Huffman fast lookup, progressive refinement, inverted Adobe CMYK, and the float AAN forward DCT.
+- libspng and libpng (BSD-2-Clause, libpng license): chunk policy and the per-row filter choice by smallest sum of absolute differences.
+- qoi.h (MIT): the QOI encoder and decoder.
+- Pillow and stb_image_resize (MIT-CMU, public domain): separable resizing with per-output weights. Mitchell and Netravali, "Reconstruction Filters in Computer Graphics" (1988), with B = C = 1/3.
 
-## How it is checked
+## Tests
 
-- **Conformance:** the PngSuite by Willem van Schaik (all 176 files; the 14
-  broken ones must be refused). Expected pixels come from ImageMagick.
-- **Reference tools:** JPEGs made by libjpeg-turbo's `cjpeg` in every
-  sampling mode, progressive, with restarts, gray, RGB and CMYK must decode
-  to exactly what `djpeg` gives. BMP, TGA, QOI, GIF and HDR files made by
-  ImageMagick and Pillow, and APNGs made by ffmpeg and by
-  `tools/apng.py`, must match ImageMagick (GIF, with `-coalesce`) or Pillow
-  (APNG) frame for frame. `tools/refs.py` makes the expected hashes and
-  `tools/make_testdata.sh` remakes the files.
-- **Round trips** for every encoder, and a PSNR bound for JPEG (the encoder
-  matches `cjpeg`'s quality at the same setting).
-- **Fuzzing:** `tests/fuzz_test.mettle` mutates every test file and feeds the
-  result to every decoder; `mbuild fuzz N` runs it under `--safe`, where
-  every memory access is bounds checked.
-- **Benchmarks** against libspng, libpng, stb_image, libjpeg-turbo and
-  qoi.h: `mbuild bench` (see the README).
+Expected pixels come from the PngSuite (176 files, 14 broken ones refused), libjpeg-turbo's `djpeg`, ImageMagick, Pillow and ffmpeg. `tools/refs.py` makes the expected hashes and `tools/make_testdata.sh` remakes the files. `mbuild test` also runs round trips for every encoder and a short fuzz run; `mbuild fuzz N` runs N rounds under the safe profile.

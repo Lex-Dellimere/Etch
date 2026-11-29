@@ -41,8 +41,6 @@ export fn t_done(what: string) -> int32 {
   return 0;
 }
 
-// ---- reference files (tools/refs.py) ----
-
 import "etch/etch";
 
 /// FNV-1a 64 of an image as RGBA16 little-endian, as tools/refs.py makes.
@@ -67,7 +65,7 @@ export fn t_hash_rgba16(img: EtchImage*) -> uint64 {
 }
 
 /// a + "/" + b in memory from malloc. Strings made with + have no
-/// allocation record under --safe, so reading them there traps.
+/// allocation record under the safe profile, so reading them there traps.
 export fn t_join(a: string, b: string) -> string {
   var n: int64 = (int64)a.length + 1 + (int64)b.length;
   var p: uint8* = (uint8*)malloc(n + 1);

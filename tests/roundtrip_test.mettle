@@ -8,7 +8,6 @@ fn make(w: int32, h: int32, fmt: int32, img: EtchImage*) {
   for y in 0..h {
     var row: uint8* = img->data + (int64)y * img->stride;
     for x in 0..((int64)w * bpp) {
-      // smooth areas, runs and noise, so every encoder path runs
       var v: int64 = 0;
       if (y < h / 3) { v = (x / bpp) * 3 + (int64)y; }
       else if (y < 2 * h / 3) { v = ((x / bpp) / 7) * 40; }
@@ -100,7 +99,6 @@ fn main() -> int32 {
     etch_buf_free(&jb);
     if (mode == 2) { etch_image_free(&g); }
   }
-  // PNM and PNG keep 16-bit and gray+alpha exactly.
   var fmts16: int32[4] = [ETCH_GRAY16, ETCH_GA16, ETCH_RGB16, ETCH_RGBA16];
   for fi in 0..4 {
     var im: EtchImage;
@@ -146,14 +144,12 @@ fn main() -> int32 {
   t_ok("hdr values", hok);
   etch_image_free(&hd);
   etch_buf_free(&hb);
-  // save and load by file name
   var path: string = ".mbuild/etch_roundtrip_test.png";
   t_eq("save", (int64)etch_save(path, &sm), 0);
   var ld: EtchImage;
   t_eq("load", (int64)etch_load(path, &ld, (EtchOpts*)0), 0);
   check("save/load", &sm, &ld);
   etch_image_free(&ld);
-  // a want format and limits through the options
   var o: EtchOpts;
   etch_opts_init(&o);
   o.want = ETCH_RGBA16;

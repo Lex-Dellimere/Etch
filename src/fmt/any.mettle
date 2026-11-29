@@ -1,8 +1,4 @@
 // Format detection, and loading and saving by file name.
-//
-//   var img: EtchImage;
-//   etch_load("photo.jpg", &img, (EtchOpts*)0);
-//   etch_save("photo.png", &img);
 
 import "std/mem";
 import "../core/status";
@@ -29,8 +25,7 @@ export const ETCH_FMT_GIF: int32 = 6;
 export const ETCH_FMT_HDR: int32 = 7;
 export const ETCH_FMT_PNM: int32 = 8;
 
-/// Which format the bytes are in, from their first bytes. TGA has no magic
-/// number, so it is tried last.
+/// TGA has no magic number, so it is tried last.
 export fn etch_detect(p: uint8*, n: int64) -> int32 {
   if (p == 0 || n <= 0) { return ETCH_FMT_UNKNOWN; }
   if (etch_png_is(p, n)) { return ETCH_FMT_PNG; }
@@ -44,8 +39,6 @@ export fn etch_detect(p: uint8*, n: int64) -> int32 {
   return ETCH_FMT_UNKNOWN;
 }
 
-/// Decodes an image in any supported format (the first frame of an
-/// animation).
 export fn etch_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) -> int32 {
   switch (etch_detect(p, n)) {
     case 1: { return etch_png_decode(p, n, out, o); }
@@ -61,8 +54,7 @@ export fn etch_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) -> int
   return ETCH_E_FORMAT;
 }
 
-/// Decodes every frame of an animated PNG or GIF. Other formats give one
-/// frame.
+/// Other formats give one frame.
 export fn etch_decode_anim(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*) -> int32 {
   if (a == 0) { return ETCH_E_ARG; }
   var f: int32 = etch_detect(p, n);
@@ -79,7 +71,6 @@ export fn etch_decode_anim(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*) -> i
   return rc;
 }
 
-// Reads a file under the size the limits allow.
 fn read_limited(path: string, o: EtchOpts*, buf: EtchBuf*) -> int32 {
   var l: EtchLimits* = etch_opts_limits(o);
   buf->limit = 0;
@@ -87,7 +78,6 @@ fn read_limited(path: string, o: EtchOpts*, buf: EtchBuf*) -> int32 {
   return etch_file_read(path, buf);
 }
 
-/// Reads and decodes an image file.
 export fn etch_load(path: string, out: EtchImage*, o: EtchOpts*) -> int32 {
   var buf: EtchBuf;
   memset(&buf, 0, sizeof(EtchBuf));
@@ -97,7 +87,6 @@ export fn etch_load(path: string, out: EtchImage*, o: EtchOpts*) -> int32 {
   return rc;
 }
 
-/// Reads and decodes every frame of an image file.
 export fn etch_load_anim(path: string, a: EtchAnim*, o: EtchOpts*) -> int32 {
   var buf: EtchBuf;
   memset(&buf, 0, sizeof(EtchBuf));
@@ -119,7 +108,6 @@ fn ends_with(s: string, ext: string) -> bool {
   return true;
 }
 
-/// The format a file name asks for, from its extension.
 export fn etch_format_of_name(path: string) -> int32 {
   if (ends_with(path, ".png") || ends_with(path, ".apng")) { return ETCH_FMT_PNG; }
   if (ends_with(path, ".jpg") || ends_with(path, ".jpeg") || ends_with(path, ".jpe") || ends_with(path, ".jfif")) { return ETCH_FMT_JPEG; }
@@ -148,8 +136,6 @@ export fn etch_encode(img: EtchImage*, fmt: int32, out: EtchBuf*) -> int32 {
   return ETCH_E_UNSUPPORTED;
 }
 
-/// Encodes an image and writes it to a file, picking the format from the
-/// file name's extension.
 export fn etch_save(path: string, img: EtchImage*) -> int32 {
   var f: int32 = etch_format_of_name(path);
   if (f == ETCH_FMT_UNKNOWN) { return ETCH_E_FORMAT; }

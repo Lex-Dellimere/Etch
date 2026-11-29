@@ -1,7 +1,4 @@
-// info: print what Etch sees in image files: format, size, pixel format
-// and, for animations, each frame's delay.
-//
-//   mbuild run info -- a.png b.gif
+// info: print the format, size and pixel format of image files, and each animation frame's delay.
 import "etch/etch";
 import "std/io";
 import "std/conv";

@@ -1,11 +1,4 @@
-// PNG and APNG. Decodes every color type and bit depth (1 to 16), palettes,
-// tRNS transparency and Adam7 interlacing, and APNG animations (composed
-// into whole frames). Encodes gray, gray+alpha, RGB and RGBA at 8 or 16 bits
-// with per-row filter choice. DEFLATE comes from Press.
-//
-// Output formats: gray and RGB stay gray and RGB; tRNS adds alpha; palette
-// images become RGB8 or RGBA8; bit depths below 8 are scaled to 8 bits; 16-bit
-// files give 16-bit formats in machine byte order.
+// PNG and APNG decoder and encoder. DEFLATE comes from Press.
 
 import "std/mem";
 import "press/core/status";
@@ -19,23 +12,21 @@ import "../core/anim";
 import "../ops/convert";
 import "common";
 
-/// True when the bytes start with the PNG signature.
 export fn etch_png_is(p: uint8*, n: int64) -> bool {
   return n >= 8 && p[0] == 137 && p[1] == 'P' && p[2] == 'N' && p[3] == 'G' &&
     p[4] == 13 && p[5] == 10 && p[6] == 26 && p[7] == 10;
 }
 
-/// What the header and metadata chunks say.
 export struct EtchPngInfo {
   width: int32;
   height: int32;
   depth: int32;        // bits per sample: 1, 2, 4, 8 or 16
   color_type: int32;   // 0 gray, 2 RGB, 3 palette, 4 gray+alpha, 6 RGBA
   interlaced: bool;
-  format: int32;       // the ETCH_* format etch_png_decode gives
+  format: int32;
   gamma: int32;        // gAMA times 100000, or 0 when absent
-  srgb: bool;          // an sRGB chunk is present
-  frames: int32;       // APNG frame count from acTL, or 1
+  srgb: bool;
+  frames: int32;
   loops: int32;        // APNG play count (0 = forever)
 }
 
@@ -47,7 +38,7 @@ struct PngFrame {
   delay_ms: int32;
   dispose: int32;
   blend: int32;
-  data: EtchBuf;       // the frame's compressed data, joined
+  data: EtchBuf;
 }
 
 struct Png {
@@ -63,7 +54,6 @@ struct Png {
   gamma: int32;
   srgb: bool;
   idat: EtchBuf;
-  // APNG
   anim: bool;
   nframes: int64;
   loops: int32;
@@ -132,7 +122,6 @@ fn chunk_is(t: uint8*, name: string) -> bool {
   return t[0] == name.chars[0] && t[1] == name.chars[1] && t[2] == name.chars[2] && t[3] == name.chars[3];
 }
 
-// Reads every chunk. `want_anim` keeps APNG frame data.
 fn png_parse(p: uint8*, n: int64, s: Png*, want_anim: bool) -> int32 {
   memset(s, 0, sizeof(Png));
   if (p == 0 || n < 0) { return ETCH_E_ARG; }
@@ -288,7 +277,6 @@ fn png_parse(p: uint8*, n: int64, s: Png*, want_anim: bool) -> int32 {
   return a ^ ((a ^ bc) & not_a);
 }
 
-// Undoes one row's filter in place. prev is the row above (zeros at the top).
 fn unfilter(f: int32, cur: uint8*, prev: uint8*, n: int64, bpp: int64) -> bool {
   if (f == 0) { return true; }
   if (f == 1) {
@@ -319,7 +307,6 @@ fn unfilter(f: int32, cur: uint8*, prev: uint8*, n: int64, bpp: int64) -> bool {
   return false;
 }
 
-// Turns one unfiltered row of w samples into w pixels of fmt at dst.
 fn expand_row(s: Png*, r: uint8*, w: int64, fmt: int32, dst: uint8*) {
   var ch: int64 = (int64)sample_channels(s->ctype);
   var oc: int64 = (int64)(fmt & 7);
@@ -394,11 +381,8 @@ fn map_press(rc: int32) -> int32 {
   return ETCH_E_DATA;
 }
 
-// Adam7 pass layout: x0, y0, dx, dy for each of the 7 passes.
 const ADAM7: int32[28] = [0, 0, 8, 8, 4, 0, 8, 8, 0, 4, 4, 8, 2, 0, 4, 4, 0, 2, 2, 4, 1, 0, 2, 2, 0, 1, 1, 2];
 
-// Decodes compressed image data for a w x h picture into img (allocated
-// here, in fmt).
 fn png_pixels(s: Png*, z: uint8*, zn: int64, w: int64, h: int64, fmt: int32, o: EtchOpts*, img: EtchImage*) -> int32 {
   var rc: int32 = etch_alloc_checked(img, w, h, fmt, o);
   if (rc != ETCH_OK) { return rc; }
@@ -407,7 +391,6 @@ fn png_pixels(s: Png*, z: uint8*, zn: int64, w: int64, h: int64, fmt: int32, o: 
   var fbpp: int64 = (bits + 7) / 8;
   var passes: int32 = 1;
   if (s->interlace == 1) { passes = 7; }
-  // Size of the raw data for all passes.
   var total: int64 = 0;
   for pi in 0..passes {
     var x0: int64 = 0;
@@ -489,7 +472,6 @@ fn png_pixels(s: Png*, z: uint8*, zn: int64, w: int64, h: int64, fmt: int32, o: 
   return rc;
 }
 
-/// Reads the header and metadata without decoding pixels.
 export fn etch_png_info(p: uint8*, n: int64, info: EtchPngInfo*) -> int32 {
   if (info == 0) { return ETCH_E_ARG; }
   var s: Png;
@@ -511,7 +493,7 @@ export fn etch_png_info(p: uint8*, n: int64, info: EtchPngInfo*) -> int32 {
   return rc;
 }
 
-/// Decodes a PNG file (for an APNG, its still image).
+/// For an APNG, decodes its still image.
 export fn etch_png_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) -> int32 {
   if (out == 0) { return ETCH_E_ARG; }
   var s: Png;
@@ -527,7 +509,6 @@ export fn etch_png_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) ->
   return etch_finish(out, o);
 }
 
-// Draws frame pixels f (canvas format) onto canvas at x, y.
 fn compose(canvas: EtchImage*, f: EtchImage*, x: int64, y: int64, over: bool) {
   var wide: bool = canvas->format == ETCH_RGBA16;
   var w: int64 = (int64)f->width;
@@ -546,7 +527,7 @@ fn compose(canvas: EtchImage*, f: EtchImage*, x: int64, y: int64, over: bool) {
           dd[i * 4] = s[i * 4]; dd[i * 4 + 1] = s[i * 4 + 1]; dd[i * 4 + 2] = s[i * 4 + 2]; dd[i * 4 + 3] = 255;
         } else if (sa != 0) {
           var da: int32 = (int32)dd[i * 4 + 3];
-          var ia: int32 = (da * (255 - sa) + 127) / 255;   // what shows through
+          var ia: int32 = (da * (255 - sa) + 127) / 255;
           var oa: int32 = sa + ia;
           for k in 0..3 {
             var v: int32 = ((int32)s[i * 4 + k] * sa + (int32)dd[i * 4 + k] * ia + oa / 2) / oa;
@@ -657,8 +638,6 @@ export fn etch_png_decode_anim(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*) 
   return rc;
 }
 
-// ---- encoder ----
-
 fn put_chunk(out: EtchBuf*, name: string, d: uint8*, len: int64) -> int32 {
   var rc: int32 = etch_buf_reserve(out, len + 12);
   if (rc != ETCH_OK) { return rc; }
@@ -748,7 +727,6 @@ export fn etch_png_encode(src: EtchImage*, out: EtchBuf*, level: int32) -> int32
     if (level == 0) {
       filter_row(0, cur, prev, rb, bpp, dst);
     } else {
-      // Pick the filter with the smallest sum of absolute values.
       var best: int64 = -1;
       for f in 0..5 {
         var t: uint8* = trial + (int64)(f & 1) * (rb + 1);

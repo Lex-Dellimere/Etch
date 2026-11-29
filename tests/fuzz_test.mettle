@@ -1,8 +1,4 @@
-// Fuzzing: every decoder gets thousands of broken versions of the real test
-// files (flipped bits, overwritten bytes, cut short, chunks copied about)
-// and must return an error or an image, never crash or read out of bounds.
-// Run it under `mbuild -p safe test fuzz` for bounds checks on every access.
-// `mbuild fuzz N` runs N rounds per file that way (the test runs 30).
+// Fuzzing: every decoder gets broken versions of the test files and must return an error or an image.
 import "etch/etch";
 import "std/mem";
 import "std/conv";
@@ -26,17 +22,15 @@ fn mutate(src: uint8*, n: int64, dst: uint8*, cap: int64) -> int64 {
       var v: uint64 = t_rand() % 4;
       if (v == 0) { dst[at] = 0; } else if (v == 1) { dst[at] = 255; } else { dst[at] = (uint8)(t_rand() >> 56); }
     } else if (kind == 2) {
-      m = at;                                    // cut short
+      m = at;
       break;
     } else if (kind == 3) {
-      // copy a run of bytes from one place to another
       var from: int64 = (int64)(t_rand() % (uint64)m);
       var len: int64 = 1 + (int64)(t_rand() % 64);
       if (from + len > m) { len = m - from; }
       if (at + len > m) { len = m - at; }
       memmove(dst + at, dst + from, len);
     } else if (kind == 4) {
-      // insert a few random bytes
       var len: int64 = 1 + (int64)(t_rand() % 16);
       if (m + len > cap) { break; }
       memmove(dst + at + len, dst + at, m - at);
@@ -88,7 +82,7 @@ fn fuzz_dir(dir: string, rounds: int64, o: EtchOpts*) {
     var buf: uint8* = (uint8*)malloc(cap);
     for r in 0..rounds {
       var m: int64 = mutate(data.data, data.len, buf, cap);
-      // a copy of exactly m bytes, so --safe sees any read past the end
+      // a copy of exactly m bytes, so the safe profile sees any read past the end
       var exact: uint8* = (uint8*)malloc(m + 1);
       memcpy(exact, buf, m);
       try_all(exact, m, o);
@@ -104,7 +98,7 @@ fn fuzz_dir(dir: string, rounds: int64, o: EtchOpts*) {
 fn main(argc: int32, argv: cstring*) -> int32 {
   var rounds: int64 = 30;
   if (argc > 1) {
-    // argv is not memory --safe knows about: say where it is first. The
+    // argv is not memory the safe profile knows about: say where it is first. The
     // strings sit next to each other on the stack, so 10 bytes is safe to
     // name even for a shorter argument; the loop stops at the NUL.
     var a: uint8* = (uint8*)argv[1];
@@ -124,7 +118,6 @@ fn main(argc: int32, argv: cstring*) -> int32 {
   etch_opts_init(&o);
   o.limits.max_pixels = 4000000;     // keep memory small while fuzzing
   o.limits.max_bytes = 64000000;
-  // random bytes behind each magic number
   var junk: uint8* = (uint8*)malloc(4096);
   for i in 0..(rounds * 20) {
     var m: int64 = 1 + (int64)(t_rand() % 4096);

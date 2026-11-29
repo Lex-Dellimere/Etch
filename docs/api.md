@@ -1,9 +1,6 @@
 # Etch API
 
-Everything is in `import "etch/etch";`. Every name starts with `etch_`,
-`Etch` or `ETCH_`. Functions that can fail return an `int32` status:
-`ETCH_OK` (0) or a negative `ETCH_E_*` code. `etch_error_text(rc)` gives a
-short message.
+Everything is in `import "etch/etch";`. Every name starts with `etch_`, `Etch` or `ETCH_`. Functions that can fail return an `int32` status: `ETCH_OK` (0) or a negative `ETCH_E_*` code. `etch_error_text(rc)` gives a short message.
 
 ## Status codes
 
@@ -33,9 +30,7 @@ export struct EtchImage {
 }
 ```
 
-Rows run top to bottom. A pixel is `data + y * stride + x * bpp`. 16-bit
-channels are `uint16` in the machine's byte order; float channels are
-`float32`, normally 0 to 1 (HDR images go higher).
+Rows run top to bottom. A pixel is `data + y * stride + x * bpp`. 16-bit channels are `uint16` in machine byte order; float channels are `float32`.
 
 | Format | Channels | Bytes a pixel |
 |---|---|---|
@@ -71,9 +66,7 @@ channels are `uint16` in the machine's byte order; float channels are
 | `etch_format_of_name(path) -> ETCH_FMT_*` | which format, from the extension |
 | `etch_file_read(path, buf)`, `etch_file_write(path, p, n)` | whole files |
 
-`ETCH_FMT_PNG`, `_JPEG`, `_QOI`, `_BMP`, `_TGA`, `_GIF`, `_HDR`, `_PNM` and
-`_UNKNOWN`. `etch_encode` uses PNG level 6, JPEG quality 90 with 4:2:0
-chroma, TGA with RLE. GIF has no encoder.
+`ETCH_FMT_PNG`, `_JPEG`, `_QOI`, `_BMP`, `_TGA`, `_GIF`, `_HDR`, `_PNM` and `_UNKNOWN`. `etch_encode` uses PNG level 6, JPEG quality 90 with 4:2:0 chroma, TGA with RLE. GIF has no encoder.
 
 ### Options and limits
 
@@ -100,11 +93,7 @@ o.limits.max_pixels = 16777216;  // refuse anything over 16 megapixels
 etch_load("in.png", &img, &o);
 ```
 
-The defaults are 65535 pixels a side, 2^28 pixels and 1 GiB per image.
-`etch_default_limits()` and `etch_set_default_limits(l)` read and change
-them. A decoder checks the size in the header before it allocates, so a tiny
-file that claims to be huge costs nothing. `etch_load` also refuses files
-bigger than `max_bytes`.
+The defaults are 65535 pixels a side, 2^28 pixels and 1 GiB per image. `etch_default_limits()` and `etch_set_default_limits(l)` read and change them. `etch_load` also refuses files bigger than `max_bytes`.
 
 ## Animations
 
@@ -119,9 +108,7 @@ export struct EtchAnim {
 }
 ```
 
-Every frame is the whole canvas, already composed (blending and disposal
-done), so you can show `frames[i].img` as it is. `etch_anim_free(a)` frees
-all frames.
+Every frame is the whole canvas, already composed. `etch_anim_free(a)` frees all frames.
 
 ## Buffers
 
@@ -134,12 +121,7 @@ etch_file_write("out.png", out.data, out.len);
 etch_buf_free(&out);
 ```
 
-`limit` (0 = none) caps how big the buffer may grow. `etch_buf_reserve`,
-`etch_buf_append`, `etch_buf_push` and the `etch_buf_u16le/u32le/u16be/u32be`
-writers are there for your own formats, as is the bounded reader `EtchRd`
-(`etch_rd_init`, `etch_rd_u8`, `_u16le`, `_u16be`, `_u32le`, `_u32be`,
-`_skip`, `_take`, `_left`), which returns 0 and sets `bad` instead of reading
-past its end.
+`limit` (0 = none) caps how big the buffer may grow. `etch_buf_reserve`, `etch_buf_append`, `etch_buf_push` and `etch_buf_u16le`, `_u32le`, `_u16be`, `_u32be` write bytes. The bounded reader `EtchRd` (`etch_rd_init`, `etch_rd_u8`, `_u16le`, `_u16be`, `_u32le`, `_u32be`, `_skip`, `_take`, `_left`) returns 0 and sets `bad` instead of reading past its end.
 
 ## Formats
 
@@ -160,8 +142,7 @@ past its end.
 | `etch_pnm_decode`, `etch_pnm_encode(img, buf)` | PGM, PPM, PAM; 8 or 16-bit |
 | `etch_*_is(p, n)` | does it start like that format |
 
-Encoders take any format and convert when the file format needs something
-else. See [formats.md](formats.md) for what each decoder accepts.
+Encoders take any format and convert when the file format needs something else.
 
 ## Pixel tools
 
@@ -181,21 +162,12 @@ else. See [formats.md](formats.md) for what each decoder accepts.
 | `etch_srgb_to_linear_f(v)`, `etch_linear_to_srgb_f(v)` | the curve for one value |
 | `etch_row_to_f32(row, fmt, w, rgba)`, `etch_row_from_f32(rgba, fmt, w, row)` | one row to and from float RGBA, for your own filters |
 
-Conversion rules: gray from color uses the Rec. 601 weights; a missing alpha
-becomes opaque and a dropped alpha is just dropped (no blending); 8 to 16
-bits multiplies by 257 and 16 to 8 rounds; float is clamped to 0..1 on the
-way to integers. Conversion never changes the color space: use the sRGB
-functions for that.
-
-`etch_resize` shrinks without aliasing (the filter widens with the scale),
-premultiplies alpha while it filters so clear pixels do not bleed color, and
-works in the stored values. For the most correct result on sRGB images,
-convert to `ETCH_RGBAF`, call `etch_srgb_to_linear`, resize, then
-`etch_linear_to_srgb`.
+Conversion: gray from color uses Rec. 601 weights; a missing alpha becomes opaque and a dropped alpha is discarded with no blending; 8 to 16 bits multiplies by 257 and 16 to 8 rounds; floats clamp to 0..1 on the way to integers. The color space never changes; use the sRGB functions for that. `etch_resize` premultiplies alpha while it filters. For sRGB images, convert to `ETCH_RGBAF`, call `etch_srgb_to_linear`, resize, then `etch_linear_to_srgb`.
 
 ## OpenGL
 
-`etch_gl_format(fmt, srgb)` gives the `internal`, `format` and `type`
-enums for `glTexImage2D`; `etch_gl_alignment(img)` and
-`etch_gl_row_length(img)` give `GL_UNPACK_ALIGNMENT` and
-`GL_UNPACK_ROW_LENGTH`. See [textures.md](textures.md).
+`etch_gl_format(fmt, srgb)` gives the `internal`, `format` and `type` enums for `glTexImage2D`; `etch_gl_alignment(img)` and `etch_gl_row_length(img)` give `GL_UNPACK_ALIGNMENT` and `GL_UNPACK_ROW_LENGTH`. See [textures.md](textures.md).
+
+## More
+
+[formats.md](formats.md) lists what each decoder reads and each encoder writes. [benchmarks.md](benchmarks.md) and [references.md](references.md) hold timings, standards and sources.

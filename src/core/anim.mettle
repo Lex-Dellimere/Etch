@@ -1,10 +1,4 @@
-// EtchAnim: the frames of an animated image (APNG or GIF). Every frame is a
-// whole canvas-sized picture, already composed, ready to show as is.
-//
-//   var a: EtchAnim;
-//   etch_gif_decode_anim(p, n, &a, (EtchOpts*)0);
-//   for i in 0..a.count { show(&a.frames[i].img); wait(a.frames[i].delay_ms); }
-//   etch_anim_free(&a);
+// EtchAnim: the frames of an animated image, each composed onto the full canvas.
 
 import "std/mem";
 import "status";
@@ -12,7 +6,7 @@ import "image";
 
 export struct EtchFrame {
   img: EtchImage;
-  delay_ms: int32;    // how long to show this frame
+  delay_ms: int32;
 }
 
 export struct EtchAnim {
@@ -44,7 +38,6 @@ export fn etch_anim_push(a: EtchAnim*, img: EtchImage*, delay_ms: int32) -> int3
   return ETCH_OK;
 }
 
-/// Frees every frame and empties the animation.
 export fn etch_anim_free(a: EtchAnim*) {
   if (a == 0) { return; }
   for i in 0..a->count { etch_image_free(&a->frames[i].img); }

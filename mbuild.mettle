@@ -1,8 +1,4 @@
-// mbuild.mettle: the project file for Etch. `mbuild help` lists its commands.
-//
-// Layout: src/etch.mettle is the facade; modules sit in src/core, src/ops
-// and src/fmt. Tests are tests/<name>_test.mettle, run with `mbuild test`
-// and `mbuild test -r`.
+// Project file for Etch.
 import "mbuild/api";
 
 fn project() {
@@ -16,8 +12,7 @@ fn project() {
   mb_bin("convert", "examples/convert/main.mettle");
   mb_bin("info", "examples/info/main.mettle");
   mb_bin("bench", "bench/main.mettle");
-  // `mbuild -p safe test`: every memory access is bounds checked. The fuzz
-  // test runs here too, so a bad read stops it instead of passing quietly.
+  // The fuzz test runs in this profile, where every memory access is bounds checked.
   mb_profile("safe");
   mb_inherits("release");
   mb_set("safe", "true");
@@ -28,7 +23,7 @@ fn deps() {
 }
 
 // fuzz: run the fuzz test with N rounds per test file (default 300) in the
-// safe profile, where every memory access is bounds checked.
+// safe profile.
 fn cmd_fuzz(a: MbArgs*) -> int32 {
   var n: string = "300";
   if (mb_nargs(a) > 0) { n = mb_arg(a, 0); }

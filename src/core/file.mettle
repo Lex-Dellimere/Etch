@@ -10,8 +10,8 @@ fn cpath(path: string) -> uint8* {
   var n: int64 = (int64)path.length;
   var p: uint8* = (uint8*)malloc(n + 1);
   if (p == 0) { return p; }
-  // byte by byte: a path built with + has no allocation record under
-  // --safe, and memcpy on it would trap there
+  // byte by byte: a path built with + has no allocation record under the
+  // safe profile, and memcpy on it would trap there
   for i in 0..n { p[i] = (uint8)path[i]; }
   p[n] = 0;
   return p;
@@ -37,7 +37,6 @@ export fn etch_file_read(path: string, out: EtchBuf*) -> int32 {
   return rc;
 }
 
-/// Writes n bytes to a file, replacing it.
 export fn etch_file_write(path: string, p: uint8*, n: int64) -> int32 {
   var cp: uint8* = cpath(path);
   if (cp == 0) { return ETCH_E_MEM; }

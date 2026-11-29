@@ -1,7 +1,4 @@
-// bench: time Etch's decoders, encoders and pixel tools on the files that
-// `mbuild bench` makes in .mbuild/bench. Prints megapixels per second (best
-// of several runs). tools/refbench.c times the same work with the C
-// reference libraries for comparison.
+// bench: times Etch's decoders, encoders and pixel tools in megapixels per second.
 import "etch/etch";
 import "std/io";
 import "std/mem";

@@ -1,6 +1,4 @@
-// Real files in every format, made by other tools (libjpeg-turbo,
-// ImageMagick, Pillow, ffmpeg), decode to the pixels those tools give.
-// Animations are checked frame by frame. See tools/refs.py.
+// Real files made by other tools decode to the pixels those tools give (see tools/refs.py).
 import "etch/etch";
 import "std/mem";
 import "tutil";

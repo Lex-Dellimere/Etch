@@ -1,14 +1,4 @@
 // Resizing with a choice of filter.
-//
-//   var small: EtchImage;
-//   etch_resize(&img, 320, 240, ETCH_FILTER_LANCZOS, &small);
-//
-// Separable: each row is filtered across, then each column down. When
-// shrinking, the filter widens by the scale factor, so every source pixel
-// counts (no aliasing). Work is done in float. Images with alpha are
-// premultiplied while filtering, so transparent pixels do not bleed their
-// color into the edges. Resizing happens in the stored values: convert to
-// linear light first (ops/color) for the most correct result on sRGB.
 
 import "std/math" as math;
 import "std/mem";
@@ -71,11 +61,10 @@ fn filter_weight(f: int32, x0: float64) -> float64 {
   return 0.0;
 }
 
-// For each output position: the first source index and `taps` weights.
 struct Taps {
-  first: int32*;    // [out]
+  first: int32*;
   count: int32*;    // [out] weights in use, never past the source's end
-  w: float32*;      // [out * taps]
+  w: float32*;
   taps: int32;
 }
 
@@ -87,7 +76,7 @@ fn taps_free(t: Taps*) {
 
 fn taps_make(t: Taps*, f: int32, in_n: int32, out_n: int32) -> int32 {
   var scale: float64 = (float64)out_n / (float64)in_n;
-  var fs: float64 = 1.0;               // filter stretch
+  var fs: float64 = 1.0;
   if (scale < 1.0) { fs = 1.0 / scale; }
   var sup: float64 = support(f) * fs;
   var taps: int32 = (int32)(sup * 2.0) + 3;
@@ -147,8 +136,8 @@ fn resize_nearest(src: EtchImage*, out: EtchImage*) {
   free(xs);
 }
 
-/// Makes a new image of w by h pixels from src, using one of the
-/// ETCH_FILTER_* filters. The result has src's format.
+/// Makes a new image of w by h pixels with an ETCH_FILTER_* filter, in src's
+/// format. Alpha is premultiplied while filtering.
 export fn etch_resize(src: EtchImage*, w: int32, h: int32, filter: int32, out: EtchImage*) -> int32 {
   if (src == 0 || out == 0 || src->data == 0 || w <= 0 || h <= 0) { return ETCH_E_ARG; }
   if (filter < 0 || filter > 5) { return ETCH_E_ARG; }
@@ -167,7 +156,6 @@ export fn etch_resize(src: EtchImage*, w: int32, h: int32, filter: int32, out: E
   var sw: int64 = (int64)src->width;
   var sh: int64 = (int64)src->height;
   var ow: int64 = (int64)w;
-  // Horizontal pass result: sh rows of ow RGBA floats.
   var mid: float32* = (float32*)0;
   var row: float32* = (float32*)0;
   var orow: float32* = (float32*)0;

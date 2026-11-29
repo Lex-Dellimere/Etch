@@ -1,6 +1,4 @@
-// BMP (Windows bitmap). Decodes 1, 2, 4, 8, 16, 24 and 32 bits a pixel,
-// palettes, bit fields, RLE4 and RLE8, OS/2 and V1 to V5 headers, bottom-up
-// and top-down rows. Encodes 24-bit RGB and 32-bit RGBA.
+// BMP (Windows bitmap): decodes 1 to 32 bits a pixel, palettes, bit fields, RLE4 and RLE8; encodes 24-bit RGB and 32-bit RGBA.
 
 import "std/mem";
 import "../core/status";
@@ -8,7 +6,6 @@ import "../core/image";
 import "../core/buf";
 import "common";
 
-/// True when the bytes start like a BMP file.
 export fn etch_bmp_is(p: uint8*, n: int64) -> bool {
   return n >= 26 && p[0] == 'B' && p[1] == 'M';
 }
@@ -45,7 +42,6 @@ fn mask_get(k: Mask*, px: uint32) -> int32 {
   return (int32)(x & 255);
 }
 
-/// Decodes a BMP file into RGB8, or RGBA8 when it has alpha.
 export fn etch_bmp_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) -> int32 {
   if (p == 0 || out == 0 || n < 0) { return ETCH_E_ARG; }
   if (!etch_bmp_is(p, n)) { return ETCH_E_DATA; }
@@ -90,7 +86,6 @@ export fn etch_bmp_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) ->
   if (comp == 1 && bpp != 8) { return ETCH_E_DATA; }
   if (comp == 2 && bpp != 4) { return ETCH_E_DATA; }
   if (top_down && (comp == 1 || comp == 2)) { return ETCH_E_DATA; }
-  // Color masks.
   var rm: uint32 = 0;
   var gm: uint32 = 0;
   var bm: uint32 = 0;
@@ -117,7 +112,6 @@ export fn etch_bmp_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) ->
     if (mr.bad) { return ETCH_E_TRUNC; }
     if (rm == 0 && gm == 0 && bm == 0) { return ETCH_E_DATA; }
   }
-  // Palette.
   var pal: uint8[1024];
   for i in 0..1024 { pal[i] = 0; }
   if (bpp <= 8) {
@@ -148,7 +142,7 @@ export fn etch_bmp_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) ->
   if (comp == 1 || comp == 2) {
     memset(img.data, 0, img.stride * h);
     var x: int64 = 0;
-    var y: int64 = 0;          // counted from the bottom
+    var y: int64 = 0;
     var i: int64 = 0;
     var fin: bool = false;
     while (!fin) {
