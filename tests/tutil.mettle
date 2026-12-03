@@ -1,4 +1,4 @@
-// Shared helpers for the test programs.
+// shared helpers for the test programs.
 
 import "std/io";
 import "std/mem";
@@ -24,7 +24,10 @@ export fn t_eq(name: string, got: int64, want: int64) {
 
 // xorshift64* so tests repeat.
 var g_rng: uint64 = 88172645463325252;
-export fn t_seed(s: uint64) { g_rng = s; if (g_rng == 0) { g_rng = 1; } }
+export fn t_seed(s: uint64) {
+  g_rng = s;
+  if (g_rng == 0) { g_rng = 1; }
+}
 export fn t_rand() -> uint64 {
   g_rng = g_rng ^ (g_rng >> 12);
   g_rng = g_rng ^ (g_rng << 25);
@@ -64,7 +67,7 @@ export fn t_hash_rgba16(img: EtchImage*) -> uint64 {
   return h;
 }
 
-/// a + "/" + b in memory from malloc. Strings made with + have no
+/// a + "/" + b in memory from malloc. strings made with + have no
 /// allocation record under the safe profile, so reading them there traps.
 export fn t_join(a: string, b: string) -> string {
   var n: int64 = (int64)a.length + 1 + (int64)b.length;
@@ -105,14 +108,15 @@ fn t_num(s: string, base: uint64) -> uint64 {
   for i in 0..s.length {
     var c: uint64 = (uint64)s.chars[i];
     var d: uint64 = 0;
-    if (c >= 48 && c <= 57) { d = c - 48; } else { d = c - 87; }
+    if (c >= 48 && c <= 57) { d = c - 48; }
+    else { d = c - 87; }
     v = v * base + d;
   }
   return v;
 }
 
-/// Reads dir/expected.txt into refs (allocated; at most cap entries).
-/// Keeps `file` alive: the names point into it.
+/// reads dir/expected.txt into refs (allocated, at most cap entries).
+/// keeps `file` alive: the names point into it.
 export fn t_refs(dir: string, file: EtchBuf*, refs: TRef*, cap: int64) -> int64 {
   var path: string = t_join(dir, "expected.txt");
   var rc: int32 = etch_file_read(path, file);

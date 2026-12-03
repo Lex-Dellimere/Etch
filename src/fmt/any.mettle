@@ -1,4 +1,4 @@
-// Format detection, and loading and saving by file name.
+// format detection, and loading and saving by file name.
 
 import "std/mem";
 import "../core/status";
@@ -54,7 +54,7 @@ export fn etch_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) -> int
   return ETCH_E_FORMAT;
 }
 
-/// Other formats give one frame.
+/// other formats give one frame.
 export fn etch_decode_anim(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*) -> int32 {
   if (a == 0) { return ETCH_E_ARG; }
   var f: int32 = etch_detect(p, n);
@@ -110,17 +110,23 @@ fn ends_with(s: string, ext: string) -> bool {
 
 export fn etch_format_of_name(path: string) -> int32 {
   if (ends_with(path, ".png") || ends_with(path, ".apng")) { return ETCH_FMT_PNG; }
-  if (ends_with(path, ".jpg") || ends_with(path, ".jpeg") || ends_with(path, ".jpe") || ends_with(path, ".jfif")) { return ETCH_FMT_JPEG; }
+  if (ends_with(path, ".jpg") || ends_with(path, ".jpeg") || ends_with(path, ".jpe") ||
+      ends_with(path, ".jfif")) {
+    return ETCH_FMT_JPEG;
+  }
   if (ends_with(path, ".qoi")) { return ETCH_FMT_QOI; }
   if (ends_with(path, ".bmp") || ends_with(path, ".dib")) { return ETCH_FMT_BMP; }
   if (ends_with(path, ".tga") || ends_with(path, ".targa")) { return ETCH_FMT_TGA; }
   if (ends_with(path, ".gif")) { return ETCH_FMT_GIF; }
   if (ends_with(path, ".hdr") || ends_with(path, ".pic")) { return ETCH_FMT_HDR; }
-  if (ends_with(path, ".ppm") || ends_with(path, ".pgm") || ends_with(path, ".pam") || ends_with(path, ".pnm")) { return ETCH_FMT_PNM; }
+  if (ends_with(path, ".ppm") || ends_with(path, ".pgm") || ends_with(path, ".pam") ||
+      ends_with(path, ".pnm")) {
+    return ETCH_FMT_PNM;
+  }
   return ETCH_FMT_UNKNOWN;
 }
 
-/// Encodes an image in a format, with default settings (PNG level 6, JPEG
+/// encodes an image in a format, with default settings (PNG level 6, JPEG
 /// quality 90, QOI, BMP, TGA with RLE, Radiance HDR, PNM).
 export fn etch_encode(img: EtchImage*, fmt: int32, out: EtchBuf*) -> int32 {
   switch (fmt) {

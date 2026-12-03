@@ -28,8 +28,11 @@ export fn etch_tga_is(p: uint8*, n: int64) -> bool {
 
 fn read_color(q: uint8*, bits: int32, gray: bool, rgba: uint8*) {
   if (gray) {
-    rgba[0] = q[0]; rgba[1] = q[0]; rgba[2] = q[0];
-    if (bits == 16) { rgba[3] = q[1]; } else { rgba[3] = 255; }
+    rgba[0] = q[0];
+    rgba[1] = q[0];
+    rgba[2] = q[0];
+    if (bits == 16) { rgba[3] = q[1]; }
+    else { rgba[3] = 255; }
     return;
   }
   if (bits == 15 || bits == 16) {
@@ -44,8 +47,11 @@ fn read_color(q: uint8*, bits: int32, gray: bool, rgba: uint8*) {
     if (bits == 16 && (v & 32768) == 0) { rgba[3] = 0; }
     return;
   }
-  rgba[0] = q[2]; rgba[1] = q[1]; rgba[2] = q[0];
-  if (bits == 32) { rgba[3] = q[3]; } else { rgba[3] = 255; }
+  rgba[0] = q[2];
+  rgba[1] = q[1];
+  rgba[2] = q[0];
+  if (bits == 32) { rgba[3] = q[3]; }
+  else { rgba[3] = 255; }
 }
 
 export fn etch_tga_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) -> int32 {
@@ -96,7 +102,10 @@ export fn etch_tga_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) ->
   }
   var img: EtchImage;
   var rc: int32 = etch_alloc_checked(&img, w, h, fmt, o);
-  if (rc != ETCH_OK) { if (cmap != 0) { free(cmap); } return rc; }
+  if (rc != ETCH_OK) {
+    if (cmap != 0) { free(cmap); }
+    return rc;
+  }
   var ch: int64 = (int64)(fmt & 7);
   var pbytes: int64 = (int64)((bits + 7) / 8);
   var right_to_left: bool = (desc & 16) != 0;
@@ -112,25 +121,37 @@ export fn etch_tga_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) ->
     var q: uint8* = (uint8*)0;
     if (rle) {
       if (run == 0) {
-        if (pos >= n) { bad = true; break; }
+        if (pos >= n) {
+          bad = true;
+          break;
+        }
         var hdr: int64 = (int64)p[pos];
         pos = pos + 1;
         run = (hdr & 127) + 1;
         repeat = (hdr & 128) != 0;
         if (repeat) {
-          if (pos + pbytes > n) { bad = true; break; }
+          if (pos + pbytes > n) {
+            bad = true;
+            break;
+          }
           q = p + pos;
           pos = pos + pbytes;
         }
       }
       if (!repeat) {
-        if (pos + pbytes > n) { bad = true; break; }
+        if (pos + pbytes > n) {
+          bad = true;
+          break;
+        }
         q = p + pos;
         pos = pos + pbytes;
       }
       run = run - 1;
     } else {
-      if (pos + pbytes > n) { bad = true; break; }
+      if (pos + pbytes > n) {
+        bad = true;
+        break;
+      }
       q = p + pos;
       pos = pos + pbytes;
     }
@@ -138,8 +159,14 @@ export fn etch_tga_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) ->
       if (mapped) {
         var idx: int64 = (int64)q[0];
         if (bits == 16) { idx = idx | ((int64)q[1] << 8); }
-        if (idx >= cmsize) { bad = true; break; }
-        px[0] = cmap[idx * 4]; px[1] = cmap[idx * 4 + 1]; px[2] = cmap[idx * 4 + 2]; px[3] = cmap[idx * 4 + 3];
+        if (idx >= cmsize) {
+          bad = true;
+          break;
+        }
+        px[0] = cmap[idx * 4];
+        px[1] = cmap[idx * 4 + 1];
+        px[2] = cmap[idx * 4 + 2];
+        px[3] = cmap[idx * 4 + 3];
       } else {
         read_color(q, bits, gray, &px[0]);
       }
@@ -150,20 +177,28 @@ export fn etch_tga_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) ->
     if (!top_down) { y = h - 1 - y; }
     var d: uint8* = img.data + y * img.stride + x * ch;
     if (ch == 1) { d[0] = px[0]; }
-    else if (ch == 2) { d[0] = px[0]; d[1] = px[3]; }
+    else if (ch == 2) {
+      d[0] = px[0];
+      d[1] = px[3];
+    }
     else {
-      d[0] = px[0]; d[1] = px[1]; d[2] = px[2];
+      d[0] = px[0];
+      d[1] = px[1];
+      d[2] = px[2];
       if (ch == 4) { d[3] = px[3]; }
     }
     i = i + 1;
   }
   if (cmap != 0) { free(cmap); }
-  if (bad) { etch_image_free(&img); return ETCH_E_TRUNC; }
+  if (bad) {
+    etch_image_free(&img);
+    return ETCH_E_TRUNC;
+  }
   *out = img;
   return etch_finish(out, o);
 }
 
-/// Encodes an image as TGA, top-left origin. GRAY8 stays gray; anything with
+/// encodes an image as TGA, top-left origin. GRAY8 stays gray. anything with
 /// alpha becomes 32-bit, the rest 24-bit. `rle` turns on run-length packing.
 export fn etch_tga_encode(src: EtchImage*, out: EtchBuf*, rle: bool) -> int32 {
   if (src == 0 || out == 0 || src->data == 0) { return ETCH_E_ARG; }
@@ -181,9 +216,15 @@ export fn etch_tga_encode(src: EtchImage*, out: EtchBuf*, rle: bool) -> int32 {
   var ch: int64 = (int64)(img.format & 7);
   var w: int64 = (int64)img.width;
   var h: int64 = (int64)img.height;
-  if (w > 65535 || h > 65535) { if (conv) { etch_image_free(&img); } return ETCH_E_ARG; }
+  if (w > 65535 || h > 65535) {
+    if (conv) { etch_image_free(&img); }
+    return ETCH_E_ARG;
+  }
   rc = etch_buf_reserve(out, 18 + w * h * (ch + 1) + h * 2 + 26);
-  if (rc != ETCH_OK) { if (conv) { etch_image_free(&img); } return rc; }
+  if (rc != ETCH_OK) {
+    if (conv) { etch_image_free(&img); }
+    return rc;
+  }
   var t: int32 = 2;
   if (ch == 1) { t = 3; }
   if (rle) { t = t + 8; }
@@ -206,13 +247,20 @@ export fn etch_tga_encode(src: EtchImage*, out: EtchBuf*, rle: bool) -> int32 {
       if (!rle) {
         var q: uint8* = s + x * ch;
         if (ch == 1) { d[pos] = q[0]; }
-        else { d[pos] = q[2]; d[pos + 1] = q[1]; d[pos + 2] = q[0]; if (ch == 4) { d[pos + 3] = q[3]; } }
+        else {
+          d[pos] = q[2];
+          d[pos + 1] = q[1];
+          d[pos + 2] = q[0];
+          if (ch == 4) { d[pos + 3] = q[3]; }
+        }
         pos = pos + ch;
         x = x + 1;
         continue;
       }
       var same: int64 = 1;
-      while (x + same < w && same < 128 && memcmp(s + x * ch, s + (x + same) * ch, ch) == 0) { same = same + 1; }
+      while (x + same < w && same < 128 && memcmp(s + x * ch, s + (x + same) * ch, ch) == 0) {
+        same = same + 1;
+      }
       var cnt: int64 = 1;
       if (same >= 2) {
         cnt = same;
@@ -220,7 +268,9 @@ export fn etch_tga_encode(src: EtchImage*, out: EtchBuf*, rle: bool) -> int32 {
         pos = pos + 1;
       } else {
         while (x + cnt < w && cnt < 128) {
-          if (x + cnt + 1 < w && memcmp(s + (x + cnt) * ch, s + (x + cnt + 1) * ch, ch) == 0) { break; }
+          if (x + cnt + 1 < w && memcmp(s + (x + cnt) * ch, s + (x + cnt + 1) * ch, ch) == 0) {
+            break;
+          }
           cnt = cnt + 1;
         }
         d[pos] = (uint8)(cnt - 1);
@@ -231,7 +281,12 @@ export fn etch_tga_encode(src: EtchImage*, out: EtchBuf*, rle: bool) -> int32 {
       for k in 0..lits {
         var q: uint8* = s + (x + k) * ch;
         if (ch == 1) { d[pos] = q[0]; }
-        else { d[pos] = q[2]; d[pos + 1] = q[1]; d[pos + 2] = q[0]; if (ch == 4) { d[pos + 3] = q[3]; } }
+        else {
+          d[pos] = q[2];
+          d[pos + 1] = q[1];
+          d[pos + 2] = q[0];
+          if (ch == 4) { d[pos + 3] = q[3]; }
+        }
         pos = pos + ch;
       }
       x = x + cnt;

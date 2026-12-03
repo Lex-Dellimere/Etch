@@ -17,15 +17,24 @@ fn space(c: uint8) -> bool { return c == ' ' || c == '\n' || c == '\r' || c == '
 fn num(p: uint8*, n: int64, pos: int64*) -> int64 {
   var i: int64 = *pos;
   while (i < n) {
-    if (space(p[i])) { i = i + 1; continue; }
-    if (p[i] == '#') { while (i < n && p[i] != '\n') { i = i + 1; } continue; }
+    if (space(p[i])) {
+      i = i + 1;
+      continue;
+    }
+    if (p[i] == '#') {
+      while (i < n && p[i] != '\n') { i = i + 1; }
+      continue;
+    }
     break;
   }
   var v: int64 = -1;
   while (i < n && p[i] >= '0' && p[i] <= '9') {
     if (v < 0) { v = 0; }
     v = v * 10 + (int64)(p[i] - '0');
-    if (v > 1000000000) { *pos = n; return -1; }
+    if (v > 1000000000) {
+      *pos = n;
+      return -1;
+    }
     i = i + 1;
   }
   *pos = i;
@@ -52,12 +61,30 @@ export fn etch_pnm_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) ->
     ch = -1;
     while (pos < n) {
       while (pos < n && space(p[pos])) { pos = pos + 1; }
-      if (pos < n && p[pos] == '#') { while (pos < n && p[pos] != '\n') { pos = pos + 1; } continue; }
-      if (word_is(p, n, pos, "ENDHDR")) { pos = pos + 6; break; }
-      if (word_is(p, n, pos, "WIDTH")) { pos = pos + 5; w = num(p, n, &pos); }
-      else if (word_is(p, n, pos, "HEIGHT")) { pos = pos + 6; h = num(p, n, &pos); }
-      else if (word_is(p, n, pos, "DEPTH")) { pos = pos + 5; ch = num(p, n, &pos); }
-      else if (word_is(p, n, pos, "MAXVAL")) { pos = pos + 6; maxv = num(p, n, &pos); }
+      if (pos < n && p[pos] == '#') {
+        while (pos < n && p[pos] != '\n') { pos = pos + 1; }
+        continue;
+      }
+      if (word_is(p, n, pos, "ENDHDR")) {
+        pos = pos + 6;
+        break;
+      }
+      if (word_is(p, n, pos, "WIDTH")) {
+        pos = pos + 5;
+        w = num(p, n, &pos);
+      }
+      else if (word_is(p, n, pos, "HEIGHT")) {
+        pos = pos + 6;
+        h = num(p, n, &pos);
+      }
+      else if (word_is(p, n, pos, "DEPTH")) {
+        pos = pos + 5;
+        ch = num(p, n, &pos);
+      }
+      else if (word_is(p, n, pos, "MAXVAL")) {
+        pos = pos + 6;
+        maxv = num(p, n, &pos);
+      }
       else { while (pos < n && p[pos] != '\n') { pos = pos + 1; } }   // TUPLTYPE and others
     }
   } else {
@@ -76,13 +103,22 @@ export fn etch_pnm_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) ->
   if (rc != ETCH_OK) { return rc; }
   var rb: int64 = w * ch;
   if (wide) { rb = rb * 2; }
-  if (pos + rb * h > n) { etch_image_free(&img); return ETCH_E_TRUNC; }
+  if (pos + rb * h > n) {
+    etch_image_free(&img);
+    return ETCH_E_TRUNC;
+  }
   for y in 0..h {
     var s: uint8* = p + pos + y * rb;
     var d: uint8* = img.data + y * img.stride;
     if (!wide) {
       if (maxv == 255) { memcpy(d, s, rb); }
-      else { for i in 0..rb { var v: int64 = (int64)s[i]; if (v > maxv) { v = maxv; } d[i] = (uint8)((v * 255 + maxv / 2) / maxv); } }
+      else {
+        for i in 0..rb {
+          var v: int64 = (int64)s[i];
+          if (v > maxv) { v = maxv; }
+          d[i] = (uint8)((v * 255 + maxv / 2) / maxv);
+        }
+      }
     } else {
       var d16: uint16* = (uint16*)d;
       for i in 0..(w * ch) {
@@ -97,8 +133,8 @@ export fn etch_pnm_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) ->
   return etch_finish(out, o);
 }
 
-/// Encodes as PGM (gray), PPM (RGB) or PAM (with alpha). 16-bit formats stay
-/// 16-bit; float becomes 16-bit.
+/// encodes as PGM (gray), PPM (RGB) or PAM (with alpha). 16-bit formats stay
+/// 16-bit. float becomes 16-bit.
 export fn etch_pnm_encode(src: EtchImage*, out: EtchBuf*) -> int32 {
   if (src == 0 || out == 0 || src->data == 0 || !etch_format_ok(src->format)) { return ETCH_E_ARG; }
   var img: EtchImage = *src;
@@ -130,7 +166,10 @@ export fn etch_pnm_encode(src: EtchImage*, out: EtchBuf*) -> int32 {
       var d: uint8* = out->data + out->len;
       if (wide) {
         var s16: uint16* = (uint16*)s;
-        for i in 0..(rb / 2) { d[i * 2] = (uint8)(s16[i] >> 8); d[i * 2 + 1] = (uint8)s16[i]; }
+        for i in 0..(rb / 2) {
+          d[i * 2] = (uint8)(s16[i] >> 8);
+          d[i * 2 + 1] = (uint8)s16[i];
+        }
       } else {
         memcpy(d, s, rb);
       }

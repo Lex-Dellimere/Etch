@@ -1,4 +1,5 @@
-// JPEG decoder: baseline, extended and progressive Huffman, 8-bit samples; no arithmetic, 12-bit, lossless or hierarchical.
+// JPEG decoder: baseline, extended and progressive Huffman, 8-bit samples. no arithmetic, 12-bit,
+// lossless or hierarchical.
 
 import "std/mem";
 import "../core/status";
@@ -81,8 +82,14 @@ struct Jpg {
 
 fn jfree(j: Jpg*) {
   for i in 0..4 {
-    if (j->comps[i].plane != 0) { free(j->comps[i].plane); j->comps[i].plane = (uint8*)0; }
-    if (j->comps[i].coef != 0) { free(j->comps[i].coef); j->comps[i].coef = (int16*)0; }
+    if (j->comps[i].plane != 0) {
+      free(j->comps[i].plane);
+      j->comps[i].plane = (uint8*)0;
+    }
+    if (j->comps[i].coef != 0) {
+      free(j->comps[i].coef);
+      j->comps[i].coef = (int16*)0;
+    }
   }
 }
 
@@ -130,13 +137,26 @@ fn grow(j: Jpg*) {
   while (j->bits <= 24) {
     var b: uint32 = 0;
     if (!j->nomore) {
-      if (j->pos < j->n) { b = (uint32)j->p[j->pos]; j->pos = j->pos + 1; }
+      if (j->pos < j->n) {
+        b = (uint32)j->p[j->pos];
+        j->pos = j->pos + 1;
+      }
       else { j->nomore = true; }
       if (b == 255) {
         var c: int32 = 0;
-        if (j->pos < j->n) { c = (int32)j->p[j->pos]; j->pos = j->pos + 1; }
-        while (c == 255 && j->pos < j->n) { c = (int32)j->p[j->pos]; j->pos = j->pos + 1; }
-        if (c != 0) { j->marker = c; j->nomore = true; return; }
+        if (j->pos < j->n) {
+          c = (int32)j->p[j->pos];
+          j->pos = j->pos + 1;
+        }
+        while (c == 255 && j->pos < j->n) {
+          c = (int32)j->p[j->pos];
+          j->pos = j->pos + 1;
+        }
+        if (c != 0) {
+          j->marker = c;
+          j->nomore = true;
+          return;
+        }
       }
     }
     j->buf = j->buf | (b << (uint32)(24 - j->bits));
@@ -158,7 +178,10 @@ fn hdecode(j: Jpg*, t: JHuff*) -> int32 {
   var temp: uint32 = j->buf >> 16;
   k = FAST_BITS + 1;
   while (k < 17 && temp >= t->maxcode[k]) { k = k + 1; }
-  if (k == 17) { j->bits = 0; return -1; }
+  if (k == 17) {
+    j->bits = 0;
+    return -1;
+  }
   if (k > j->bits) { return -1; }
   var mask: uint32 = ((uint32)1 << (uint32)k) - 1;
   var idx: int32 = (int32)((j->buf >> (uint32)(32 - k)) & mask) + t->delta[k];
@@ -208,7 +231,8 @@ fn idct_block(inp: int32*, out: uint8*, stride: int64) {
   var ws: int32[64];
   for c in 0..8 {
     var i: int32* = inp + c;
-    if (i[8] == 0 && i[16] == 0 && i[24] == 0 && i[32] == 0 && i[40] == 0 && i[48] == 0 && i[56] == 0) {
+    if (i[8] == 0 && i[16] == 0 && i[24] == 0 && i[32] == 0 && i[40] == 0 && i[48] == 0 &&
+        i[56] == 0) {
       var dc: int32 = i[0] << 2;
       for r in 0..8 { ws[r * 8 + c] = dc; }
       continue;
@@ -313,7 +337,10 @@ fn idct_block(inp: int32*, out: uint8*, stride: int64) {
 }
 
 fn rd16(j: Jpg*) -> int32 {
-  if (j->pos + 2 > j->n) { j->pos = j->n; return -1; }
+  if (j->pos + 2 > j->n) {
+    j->pos = j->n;
+    return -1;
+  }
   var v: int32 = ((int32)j->p[j->pos] << 8) | (int32)j->p[j->pos + 1];
   j->pos = j->pos + 2;
   return v;
@@ -321,7 +348,10 @@ fn rd16(j: Jpg*) -> int32 {
 
 fn next_marker(j: Jpg*) -> int32 {
   while (j->pos < j->n) {
-    if (j->p[j->pos] != 255) { j->pos = j->pos + 1; continue; }
+    if (j->p[j->pos] != 255) {
+      j->pos = j->pos + 1;
+      continue;
+    }
     while (j->pos < j->n && j->p[j->pos] == 255) { j->pos = j->pos + 1; }
     if (j->pos >= j->n) { return -1; }
     var m: int32 = (int32)j->p[j->pos];
@@ -456,7 +486,9 @@ fn read_sos(j: Jpg*, end: int64) -> int32 {
   j->al = (int32)j->p[j->pos + 2] & 15;
   j->pos = j->pos + 3;
   if (j->progressive) {
-    if (j->ss > 63 || j->se > 63 || j->ss > j->se || j->ah > 13 || j->al > 13) { return ETCH_E_DATA; }
+    if (j->ss > 63 || j->se > 63 || j->ss > j->se || j->ah > 13 || j->al > 13) {
+      return ETCH_E_DATA;
+    }
     if (j->ss == 0 && j->se != 0) { return ETCH_E_DATA; }
     if (j->ss != 0 && j->ns != 1) { return ETCH_E_DATA; }
   } else {
@@ -517,7 +549,10 @@ fn prog_ac(j: Jpg*, c: JComp*, co: int16*) -> bool {
   var ha: JHuff* = &j->hac[c->ha];
   if (!ha->ok) { return false; }
   if (j->ah == 0) {
-    if (j->eobrun > 0) { j->eobrun = j->eobrun - 1; return true; }
+    if (j->eobrun > 0) {
+      j->eobrun = j->eobrun - 1;
+      return true;
+    }
     var k: int32 = j->ss;
     while (k <= j->se) {
       var rs: int32 = hdecode(j, ha);
@@ -547,7 +582,8 @@ fn prog_ac(j: Jpg*, c: JComp*, co: int16*) -> bool {
       var z: int32 = DEZIG[k];
       var v: int32 = (int32)co[z];
       if (v != 0 && getbit(j) != 0 && (v & bit) == 0) {
-        if (v > 0) { co[z] = (int16)(v + bit); } else { co[z] = (int16)(v - bit); }
+        if (v > 0) { co[z] = (int16)(v + bit); }
+        else { co[z] = (int16)(v - bit); }
       }
     }
     return true;
@@ -566,7 +602,8 @@ fn prog_ac(j: Jpg*, c: JComp*, co: int16*) -> bool {
       }
     } else {
       if (s != 1) { return false; }
-      if (getbit(j) != 0) { s = bit; } else { s = -bit; }
+      if (getbit(j) != 0) { s = bit; }
+      else { s = -bit; }
     }
     while (k <= j->se) {
       var z: int32 = DEZIG[k];
@@ -574,10 +611,14 @@ fn prog_ac(j: Jpg*, c: JComp*, co: int16*) -> bool {
       var v: int32 = (int32)co[z];
       if (v != 0) {
         if (getbit(j) != 0 && (v & bit) == 0) {
-          if (v > 0) { co[z] = (int16)(v + bit); } else { co[z] = (int16)(v - bit); }
+          if (v > 0) { co[z] = (int16)(v + bit); }
+          else { co[z] = (int16)(v - bit); }
         }
       } else {
-        if (r == 0) { co[z] = (int16)s; break; }
+        if (r == 0) {
+          co[z] = (int16)s;
+          break;
+        }
         r = r - 1;
       }
     }
@@ -671,7 +712,7 @@ fn clamp8(v: int32) -> uint8 {
   return (uint8)v;
 }
 
-// Row y of component c into out (j->w samples), with libjpeg's fancy triangle
+// row y of component c into out (j->w samples), with libjpeg's fancy triangle
 // filters for 2x factors.
 fn upsample_row(j: Jpg*, c: JComp*, y: int32, out: uint8*, tmp: uint8*) {
   var stride: int64 = (int64)c->bw * 8;
@@ -690,13 +731,16 @@ fn upsample_row(j: Jpg*, c: JComp*, y: int32, out: uint8*, tmp: uint8*) {
     for x in 0..w { out[x] = row[x * (int64)c->h / (int64)j->hmax]; }
     return;
   }
-  // Vertical step: a row of column sums (x3 near + far), or the row itself.
+  // vertical step: a row of column sums (x3 near + far), or the row itself.
   var sy: int32 = y / fv;
   var src: uint8* = c->plane + (int64)sy * stride;
   if (fv == 2) {
     var other: int32 = sy - 1;
     var bias: int32 = 1;
-    if ((y & 1) == 1) { other = sy + 1; bias = 2; }
+    if ((y & 1) == 1) {
+      other = sy + 1;
+      bias = 2;
+    }
     if (other < 0) { other = 0; }
     if (other > c->ch - 1) { other = c->ch - 1; }
     var far: uint8* = c->plane + (int64)other * stride;
@@ -742,7 +786,8 @@ fn upsample_row(j: Jpg*, c: JComp*, y: int32, out: uint8*, tmp: uint8*) {
 fn output(j: Jpg*, img: EtchImage*) -> int32 {
   var w: int64 = (int64)j->w;
   var rows: uint8* = (uint8*)malloc(w * 4 + 64);
-  var tmp: uint8* = (uint8*)malloc((int64)j->comps[0].bw * 8 * 4 + (int64)j->comps[1].bw * 32 + (int64)j->comps[2].bw * 32 + (int64)j->comps[3].bw * 32 + 64);
+  var tmp: uint8* = (uint8*)malloc((int64)j->comps[0].bw * 8 * 4 + (int64)j->comps[1].bw * 32 +
+      (int64)j->comps[2].bw * 32 + (int64)j->comps[3].bw * 32 + 64);
   if (rows == 0 || tmp == 0) {
     if (rows != 0) { free(rows); }
     if (tmp != 0) { free(tmp); }
@@ -760,7 +805,8 @@ fn output(j: Jpg*, img: EtchImage*) -> int32 {
     crg[i] = (int32)(-46802 * x);
     cbg[i] = (int32)(-22554 * x + 32768);
   }
-  var rgb_ids: bool = j->nc == 3 && j->comps[0].id == 'R' && j->comps[1].id == 'G' && j->comps[2].id == 'B';
+  var rgb_ids: bool = j->nc == 3 && j->comps[0].id == 'R' && j->comps[1].id == 'G' &&
+      j->comps[2].id == 'B';
   var is_rgb: bool = j->nc == 3 && ((j->adobe && j->transform == 0) || rgb_ids);
   for y in 0..j->h {
     for ci in 0..j->nc { upsample_row(j, &j->comps[ci], y, rows + (int64)ci * w, tmp); }
@@ -772,7 +818,11 @@ fn output(j: Jpg*, img: EtchImage*) -> int32 {
     if (j->nc == 1) {
       memcpy(d, c0, w);
     } else if (is_rgb) {
-      for x in 0..w { d[x * 3] = c0[x]; d[x * 3 + 1] = c1[x]; d[x * 3 + 2] = c2[x]; }
+      for x in 0..w {
+        d[x * 3] = c0[x];
+        d[x * 3 + 1] = c1[x];
+        d[x * 3 + 2] = c2[x];
+      }
     } else if (j->nc == 3) {
       for x in 0..w {
         var yy: int32 = (int32)c0[x];
@@ -798,7 +848,12 @@ fn output(j: Jpg*, img: EtchImage*) -> int32 {
           mm = 255 - (int32)clamp8(yy + ((cbg[cb] + crg[cr]) >> 16));
           yv = 255 - (int32)clamp8(yy + cbb[cb]);
         }
-        if (!j->adobe) { cc = 255 - cc; mm = 255 - mm; yv = 255 - yv; k = 255 - k; }
+        if (!j->adobe) {
+          cc = 255 - cc;
+          mm = 255 - mm;
+          yv = 255 - yv;
+          k = 255 - k;
+        }
         var t: int32 = cc * k + 128;
         d[x * 3] = (uint8)((t + (t >> 8)) >> 8);
         t = mm * k + 128;
@@ -834,8 +889,14 @@ fn jpeg_run(p: uint8*, n: int64, j: Jpg*, img: EtchImage*, o: EtchOpts*, info_on
   while (true) {
     if (m < 0) { break; }
     if (m == 217) { break; }
-    if (m >= 208 && m <= 215) { m = next_marker(j); continue; }
-    if (m == 1) { m = next_marker(j); continue; }
+    if (m >= 208 && m <= 215) {
+      m = next_marker(j);
+      continue;
+    }
+    if (m == 1) {
+      m = next_marker(j);
+      continue;
+    }
     var len: int32 = rd16(j);
     if (len < 2) { return ETCH_E_TRUNC; }
     var end: int64 = j->pos + (int64)len - 2;
@@ -861,7 +922,8 @@ fn jpeg_run(p: uint8*, n: int64, j: Jpg*, img: EtchImage*, o: EtchOpts*, info_on
       if (len != 4) { return ETCH_E_DATA; }
       j->restart = ((int32)p[j->pos] << 8) | (int32)p[j->pos + 1];
     } else if (m == 238) {
-      if (len >= 14 && p[j->pos] == 'A' && p[j->pos + 1] == 'd' && p[j->pos + 2] == 'o' && p[j->pos + 3] == 'b' && p[j->pos + 4] == 'e') {
+      if (len >= 14 && p[j->pos] == 'A' && p[j->pos + 1] == 'd' && p[j->pos + 2] == 'o' &&
+          p[j->pos + 3] == 'b' && p[j->pos + 4] == 'e') {
         j->adobe = true;
         j->transform = (int32)p[j->pos + 11];
       }
@@ -882,7 +944,7 @@ fn jpeg_run(p: uint8*, n: int64, j: Jpg*, img: EtchImage*, o: EtchOpts*, info_on
         m = next_marker(j);
       }
       if (!j->progressive) {
-        // Baseline: all components in one scan is the common case; later
+        // baseline: all components in one scan is the common case. later
         // scans fill in the rest.
       }
       continue;

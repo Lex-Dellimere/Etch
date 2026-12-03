@@ -1,4 +1,4 @@
-// Resizing with a choice of filter.
+// resizing with a choice of filter.
 
 import "std/math" as math;
 import "std/mem";
@@ -45,12 +45,17 @@ fn filter_weight(f: int32, x0: float64) -> float64 {
   if (f == 3 || f == 4) {
     var b: float64 = 0.0;
     var c: float64 = 0.5;
-    if (f == 4) { b = 1.0 / 3.0; c = 1.0 / 3.0; }
+    if (f == 4) {
+      b = 1.0 / 3.0;
+      c = 1.0 / 3.0;
+    }
     if (x < 1.0) {
-      return ((12.0 - 9.0 * b - 6.0 * c) * x * x * x + (-18.0 + 12.0 * b + 6.0 * c) * x * x + (6.0 - 2.0 * b)) / 6.0;
+      return ((12.0 - 9.0 * b - 6.0 * c) * x * x * x + (-18.0 + 12.0 * b + 6.0 * c) * x * x +
+          (6.0 - 2.0 * b)) / 6.0;
     }
     if (x < 2.0) {
-      return ((-b - 6.0 * c) * x * x * x + (6.0 * b + 30.0 * c) * x * x + (-12.0 * b - 48.0 * c) * x + (8.0 * b + 24.0 * c)) / 6.0;
+      return ((-b - 6.0 * c) * x * x * x + (6.0 * b + 30.0 * c) * x * x +
+          (-12.0 * b - 48.0 * c) * x + (8.0 * b + 24.0 * c)) / 6.0;
     }
     return 0.0;
   }
@@ -103,7 +108,7 @@ fn taps_make(t: Taps*, f: int32, in_n: int32, out_n: int32) -> int32 {
       total = total + v;
     }
     if (n <= 0) {
-      // No source pixel in range: take the nearest one.
+      // no source pixel in range: take the nearest one.
       lo = (int32)center;
       if (lo >= in_n) { lo = in_n - 1; }
       wp[0] = 1.0;
@@ -128,7 +133,8 @@ fn resize_nearest(src: EtchImage*, out: EtchImage*) {
     xs[x] = sx * bpp;
   }
   for y in 0..out->height {
-    var sy: int64 = ((int64)y * (int64)src->height * 2 + (int64)src->height) / ((int64)out->height * 2);
+    var sy: int64 = ((int64)y * (int64)src->height * 2 + (int64)src->height) /
+        ((int64)out->height * 2);
     var s: uint8* = src->data + sy * src->stride;
     var d: uint8* = out->data + (int64)y * out->stride;
     for x in 0..ow { memcpy(d + (int64)x * bpp, s + xs[x], bpp); }
@@ -136,9 +142,15 @@ fn resize_nearest(src: EtchImage*, out: EtchImage*) {
   free(xs);
 }
 
-/// Makes a new image of w by h pixels with an ETCH_FILTER_* filter, in src's
-/// format. Alpha is premultiplied while filtering.
-export fn etch_resize(src: EtchImage*, w: int32, h: int32, filter: int32, out: EtchImage*) -> int32 {
+/// makes a new image of w by h pixels with an ETCH_FILTER_* filter, in src's
+/// format. alpha is premultiplied while filtering.
+export fn etch_resize(
+  src: EtchImage*,
+  w: int32,
+  h: int32,
+  filter: int32,
+  out: EtchImage*
+) -> int32 {
   if (src == 0 || out == 0 || src->data == 0 || w <= 0 || h <= 0) { return ETCH_E_ARG; }
   if (filter < 0 || filter > 5) { return ETCH_E_ARG; }
   var tmp: EtchImage;
@@ -166,7 +178,8 @@ export fn etch_resize(src: EtchImage*, w: int32, h: int32, filter: int32, out: E
     if (mid == 0 || row == 0 || orow == 0) { rc = ETCH_E_MEM; }
   }
   if (rc != ETCH_OK) {
-    taps_free(&tx); taps_free(&ty);
+    taps_free(&tx);
+    taps_free(&ty);
     if (mid != 0) { free(mid); }
     if (row != 0) { free(row); }
     if (orow != 0) { free(orow); }
@@ -235,8 +248,11 @@ export fn etch_resize(src: EtchImage*, w: int32, h: int32, filter: int32, out: E
     }
     etch_row_from_f32(orow, src->format, ow, tmp.data + y * tmp.stride);
   }
-  free(mid); free(row); free(orow);
-  taps_free(&tx); taps_free(&ty);
+  free(mid);
+  free(row);
+  free(orow);
+  taps_free(&tx);
+  taps_free(&ty);
   *out = tmp;
   return ETCH_OK;
 }

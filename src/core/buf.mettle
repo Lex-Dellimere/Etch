@@ -1,4 +1,5 @@
-// EtchBuf, the growable byte buffer encoders write into, and EtchRd, the bounded reader decoders read through.
+// EtchBuf, the growable byte buffer encoders write into, and EtchRd, the bounded reader decoders
+// read through.
 
 import "std/mem";
 import "status";
@@ -7,10 +8,10 @@ export struct EtchBuf {
   data: uint8*;
   len: int64;
   cap: int64;
-  limit: int64;   // most bytes len may reach; 0 means no limit
+  limit: int64;   // most bytes len may reach, 0 means no limit
 }
 
-/// Frees the buffer's memory and leaves it empty. The limit stays.
+/// frees the buffer's memory and leaves it empty. the limit stays.
 export fn etch_buf_free(b: EtchBuf*) {
   if (b->data != 0) { free(b->data); }
   b->data = (uint8*)0;
@@ -88,7 +89,7 @@ export fn etch_get_u32be(p: uint8*) -> uint32 {
   return ((uint32)p[0] << 24) | ((uint32)p[1] << 16) | ((uint32)p[2] << 8) | (uint32)p[3];
 }
 
-// A read past the end returns 0 and sets `bad`, so a decoder can read a whole
+// a read past the end returns 0 and sets `bad`, so a decoder can read a whole
 // header and check once.
 
 export struct EtchRd {
@@ -109,49 +110,76 @@ export fn etch_rd_init(r: EtchRd*, p: uint8*, n: int64) {
 export fn etch_rd_left(r: EtchRd*) -> int64 { return r->n - r->pos; }
 
 export fn etch_rd_u8(r: EtchRd*) -> int32 {
-  if (r->pos >= r->n) { r->bad = true; return 0; }
+  if (r->pos >= r->n) {
+    r->bad = true;
+    return 0;
+  }
   var v: int32 = (int32)r->p[r->pos];
   r->pos = r->pos + 1;
   return v;
 }
 
 export fn etch_rd_u16le(r: EtchRd*) -> int32 {
-  if (r->pos + 2 > r->n) { r->bad = true; r->pos = r->n; return 0; }
+  if (r->pos + 2 > r->n) {
+    r->bad = true;
+    r->pos = r->n;
+    return 0;
+  }
   var q: uint8* = r->p + r->pos;
   r->pos = r->pos + 2;
   return (int32)q[0] | ((int32)q[1] << 8);
 }
 
 export fn etch_rd_u16be(r: EtchRd*) -> int32 {
-  if (r->pos + 2 > r->n) { r->bad = true; r->pos = r->n; return 0; }
+  if (r->pos + 2 > r->n) {
+    r->bad = true;
+    r->pos = r->n;
+    return 0;
+  }
   var q: uint8* = r->p + r->pos;
   r->pos = r->pos + 2;
   return ((int32)q[0] << 8) | (int32)q[1];
 }
 
 export fn etch_rd_u32le(r: EtchRd*) -> int64 {
-  if (r->pos + 4 > r->n) { r->bad = true; r->pos = r->n; return 0; }
+  if (r->pos + 4 > r->n) {
+    r->bad = true;
+    r->pos = r->n;
+    return 0;
+  }
   var q: uint8* = r->p + r->pos;
   r->pos = r->pos + 4;
   return (int64)q[0] | ((int64)q[1] << 8) | ((int64)q[2] << 16) | ((int64)q[3] << 24);
 }
 
 export fn etch_rd_u32be(r: EtchRd*) -> int64 {
-  if (r->pos + 4 > r->n) { r->bad = true; r->pos = r->n; return 0; }
+  if (r->pos + 4 > r->n) {
+    r->bad = true;
+    r->pos = r->n;
+    return 0;
+  }
   var q: uint8* = r->p + r->pos;
   r->pos = r->pos + 4;
   return ((int64)q[0] << 24) | ((int64)q[1] << 16) | ((int64)q[2] << 8) | (int64)q[3];
 }
 
 export fn etch_rd_skip(r: EtchRd*, n: int64) {
-  if (n < 0 || r->pos + n > r->n) { r->bad = true; r->pos = r->n; return; }
+  if (n < 0 || r->pos + n > r->n) {
+    r->bad = true;
+    r->pos = r->n;
+    return;
+  }
   r->pos = r->pos + n;
 }
 
-/// Address of the next n bytes and moves past them, or 0 (and bad) when
+/// address of the next n bytes and moves past them, or 0 (and bad) when
 /// fewer than n are left.
 export fn etch_rd_take(r: EtchRd*, n: int64) -> uint8* {
-  if (n < 0 || r->pos + n > r->n) { r->bad = true; r->pos = r->n; return (uint8*)0; }
+  if (n < 0 || r->pos + n > r->n) {
+    r->bad = true;
+    r->pos = r->n;
+    return (uint8*)0;
+  }
   var q: uint8* = r->p + r->pos;
   r->pos = r->pos + n;
   return q;

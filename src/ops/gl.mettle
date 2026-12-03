@@ -1,4 +1,4 @@
-// OpenGL upload enums for an EtchImage. Etch does not call OpenGL; it only knows the numbers.
+// OpenGL upload enums for an EtchImage. Etch does not call OpenGL. it only knows the numbers.
 
 import "../core/image";
 
@@ -8,15 +8,16 @@ export struct EtchGlFormat {
   type: uint32;       // GL_UNSIGNED_BYTE, GL_UNSIGNED_SHORT or GL_FLOAT
 }
 
-/// The GL internal format, pixel format and type for an Etch format. With
-/// `srgb`, 8-bit RGB and RGBA use the sRGB internal formats (for color images,
-/// not normal maps or data).
+/// the GL internal format, pixel format and type for an Etch format. with `srgb`, 8-bit RGB and
+/// RGBA use the sRGB internal formats (for color images, not normal maps or data).
 export fn etch_gl_format(fmt: int32, srgb: bool) -> EtchGlFormat {
   var r: EtchGlFormat;
   var c: int32 = fmt & 7;
   var kind: int32 = fmt >> 4;
-  if (c == 1) { r.format = 0x1903; } else if (c == 2) { r.format = 0x8227; }
-  else if (c == 3) { r.format = 0x1907; } else { r.format = 0x1908; }
+  if (c == 1) { r.format = 0x1903; }
+  else if (c == 2) { r.format = 0x8227; }
+  else if (c == 3) { r.format = 0x1907; }
+  else { r.format = 0x1908; }
   if (kind == 0) {
     r.type = 0x1401;                                   // GL_UNSIGNED_BYTE
     if (c == 1) { r.internal = 0x8229; }               // GL_R8
@@ -44,7 +45,7 @@ export fn etch_gl_format(fmt: int32, srgb: bool) -> EtchGlFormat {
   return r;
 }
 
-/// The largest GL_UNPACK_ALIGNMENT (8, 4, 2 or 1) that fits the image's
+/// the largest GL_UNPACK_ALIGNMENT (8, 4, 2 or 1) that fits the image's
 /// stride and data address.
 export fn etch_gl_alignment(img: EtchImage*) -> int32 {
   var a: int64 = 8;

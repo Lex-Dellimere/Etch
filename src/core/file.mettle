@@ -1,11 +1,11 @@
-// Reading and writing whole files.
+// reading and writing whole files.
 
 import "std/io";
 import "std/mem";
 import "status";
 import "buf";
 
-// A NUL-terminated copy of a path for fopen. Caller frees.
+// a NUL-terminated copy of a path for fopen. caller frees.
 fn cpath(path: string) -> uint8* {
   var n: int64 = (int64)path.length;
   var p: uint8* = (uint8*)malloc(n + 1);
@@ -17,7 +17,7 @@ fn cpath(path: string) -> uint8* {
   return p;
 }
 
-/// Appends the bytes of a file to `out`. out->limit caps the size.
+/// appends the bytes of a file to `out`. out->limit caps the size.
 export fn etch_file_read(path: string, out: EtchBuf*) -> int32 {
   var cp: uint8* = cpath(path);
   if (cp == 0) { return ETCH_E_MEM; }

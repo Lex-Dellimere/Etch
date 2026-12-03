@@ -24,12 +24,21 @@ struct GBits {
 fn gb_byte(b: GBits*) -> int32 {
   if (b->done) { return -1; }
   if (b->left == 0) {
-    if (b->pos >= b->n) { b->done = true; return -1; }
+    if (b->pos >= b->n) {
+      b->done = true;
+      return -1;
+    }
     b->left = (int64)b->p[b->pos];
     b->pos = b->pos + 1;
-    if (b->left == 0) { b->done = true; return -1; }
+    if (b->left == 0) {
+      b->done = true;
+      return -1;
+    }
   }
-  if (b->pos >= b->n) { b->done = true; return -1; }
+  if (b->pos >= b->n) {
+    b->done = true;
+    return -1;
+  }
   var v: int32 = (int32)b->p[b->pos];
   b->pos = b->pos + 1;
   b->left = b->left - 1;
@@ -73,8 +82,8 @@ fn skip_blocks(p: uint8*, n: int64, pos: int64) -> int64 {
   return n;
 }
 
-// LZW-decodes w*h palette indices into px. Returns false only when the
-// stream is unusable; a short stream leaves the rest at index 0.
+// LZW-decodes w*h palette indices into px. returns false only when the
+// stream is unusable. a short stream leaves the rest at index 0.
 fn lzw(b: GBits*, mincode: int32, px: uint8*, total: int64) -> bool {
   if (mincode < 2 || mincode > 11) { return false; }
   var prefix: int16* = (int16*)malloc(4096 * 2);
@@ -90,7 +99,11 @@ fn lzw(b: GBits*, mincode: int32, px: uint8*, total: int64) -> bool {
   }
   var clear: int32 = 1 << mincode;
   var endc: int32 = clear + 1;
-  for i in 0..clear { prefix[i] = -1; suffix[i] = (uint8)i; first[i] = (uint8)i; }
+  for i in 0..clear {
+    prefix[i] = -1;
+    suffix[i] = (uint8)i;
+    first[i] = (uint8)i;
+  }
   var avail: int32 = clear + 2;
   var size: int32 = mincode + 1;
   var old: int32 = -1;
@@ -106,7 +119,10 @@ fn lzw(b: GBits*, mincode: int32, px: uint8*, total: int64) -> bool {
       continue;
     }
     if (old < 0) {
-      if (code >= clear) { ok = false; break; }
+      if (code >= clear) {
+        ok = false;
+        break;
+      }
       px[out] = (uint8)code;
       out = out + 1;
       old = code;
@@ -115,7 +131,10 @@ fn lzw(b: GBits*, mincode: int32, px: uint8*, total: int64) -> bool {
     var in_code: int32 = code;
     var sp: int32 = 0;
     if (code >= avail) {
-      if (code > avail) { ok = false; break; }
+      if (code > avail) {
+        ok = false;
+        break;
+      }
       stack[sp] = first[old];
       sp = sp + 1;
       code = old;
@@ -127,7 +146,10 @@ fn lzw(b: GBits*, mincode: int32, px: uint8*, total: int64) -> bool {
       code = (int32)prefix[code];
       if (code < 0) { break; }
     }
-    if (code < 0 || sp >= 4096) { ok = false; break; }
+    if (code < 0 || sp >= 4096) {
+      ok = false;
+      break;
+    }
     stack[sp] = (uint8)code;
     sp = sp + 1;
     var fc: uint8 = (uint8)code;
@@ -170,7 +192,7 @@ fn gif_run(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*, first_only: bool) ->
     memcpy(&gpal[0], p + pos, (int64)gsize * 3);
     pos = pos + (int64)gsize * 3;
   }
-  // Some files give a zero screen size; the first frame decides then.
+  // some files give a zero screen size, the first frame decides then.
   var canvas: EtchImage;
   var have_canvas: bool = false;
   var prev: EtchImage;
@@ -202,7 +224,7 @@ fn gif_run(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*, first_only: bool) ->
       } else if (label == 255 && pos + 16 <= n && p[pos] == 11 &&
                  p[pos + 1] == 'N' && p[pos + 2] == 'E' && p[pos + 3] == 'T' && p[pos + 4] == 'S' &&
                  p[pos + 12] == 3 && p[pos + 13] == 1) {
-        // the file stores repeats after the first play; 0 means forever
+        // the file stores repeats after the first play, 0 means forever
         var rep: int32 = (int32)p[pos + 14] | ((int32)p[pos + 15] << 8);
         a->loops = 0;
         if (rep > 0) { a->loops = rep + 1; }
@@ -215,7 +237,10 @@ fn gif_run(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*, first_only: bool) ->
       rc = ETCH_E_DATA;
       break;
     }
-    if (pos + 9 > n) { rc = ETCH_E_TRUNC; break; }
+    if (pos + 9 > n) {
+      rc = ETCH_E_TRUNC;
+      break;
+    }
     var fx: int64 = (int64)p[pos] | ((int64)p[pos + 1] << 8);
     var fy: int64 = (int64)p[pos + 2] | ((int64)p[pos + 3] << 8);
     var fw: int64 = (int64)p[pos + 4] | ((int64)p[pos + 5] << 8);
@@ -227,13 +252,19 @@ fn gif_run(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*, first_only: bool) ->
     var lpal: uint8[768];
     if ((ff & 128) != 0) {
       psize = 2 << (ff & 7);
-      if (pos + (int64)psize * 3 > n) { rc = ETCH_E_TRUNC; break; }
+      if (pos + (int64)psize * 3 > n) {
+        rc = ETCH_E_TRUNC;
+        break;
+      }
       memcpy(&lpal[0], p + pos, (int64)psize * 3);
       pal = &lpal[0];
       pos = pos + (int64)psize * 3;
     }
     if (!have_canvas) {
-      if (sw == 0 || sh == 0) { sw = fx + fw; sh = fy + fh; }
+      if (sw == 0 || sh == 0) {
+        sw = fx + fw;
+        sh = fy + fh;
+      }
       rc = etch_check_size(sw, sh, ETCH_RGBA8, etch_opts_limits(o));
       if (rc != ETCH_OK) { break; }
       rc = etch_image_new(&canvas, (int32)sw, (int32)sh, ETCH_RGBA8);
@@ -242,7 +273,10 @@ fn gif_run(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*, first_only: bool) ->
       a->width = (int32)sw;
       a->height = (int32)sh;
     }
-    if (pos >= n) { rc = ETCH_E_TRUNC; break; }
+    if (pos >= n) {
+      rc = ETCH_E_TRUNC;
+      break;
+    }
     var mincode: int32 = (int32)p[pos];
     pos = pos + 1;
     var total: int64 = fw * fh;
@@ -254,10 +288,20 @@ fn gif_run(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*, first_only: bool) ->
     bits.pos = pos;
     if (total > 0) {
       var lim: EtchLimits* = etch_opts_limits(o);
-      if (lim->max_pixels > 0 && total > lim->max_pixels) { rc = ETCH_E_LIMIT; break; }
+      if (lim->max_pixels > 0 && total > lim->max_pixels) {
+        rc = ETCH_E_LIMIT;
+        break;
+      }
       px = (uint8*)calloc(total, 1);
-      if (px == 0) { rc = ETCH_E_MEM; break; }
-      if (!lzw(&bits, mincode, px, total)) { free(px); rc = ETCH_E_DATA; break; }
+      if (px == 0) {
+        rc = ETCH_E_MEM;
+        break;
+      }
+      if (!lzw(&bits, mincode, px, total)) {
+        free(px);
+        rc = ETCH_E_DATA;
+        break;
+      }
     }
     gb_finish(&bits);
     pos = bits.pos;
@@ -276,7 +320,10 @@ fn gif_run(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*, first_only: bool) ->
     if (dispose == 3) {
       if (!have_prev) {
         rc = etch_image_alloc(&prev, (int32)sw, (int32)sh, ETCH_RGBA8);
-        if (rc != ETCH_OK) { if (px != 0) { free(px); } break; }
+        if (rc != ETCH_OK) {
+          if (px != 0) { free(px); }
+          break;
+        }
         have_prev = true;
       }
       memcpy(prev.data, canvas.data, canvas.stride * sh);
@@ -293,9 +340,18 @@ fn gif_run(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*, first_only: bool) ->
           row = row + step;
           while (row >= fh && pass < 3) {
             pass = pass + 1;
-            if (pass == 1) { row = 4; step = 8; }
-            else if (pass == 2) { row = 2; step = 4; }
-            else { row = 1; step = 2; }
+            if (pass == 1) {
+              row = 4;
+              step = 8;
+            }
+            else if (pass == 2) {
+              row = 2;
+              step = 4;
+            }
+            else {
+              row = 1;
+              step = 2;
+            }
           }
         }
         var cy: int64 = fy + dy;
@@ -309,9 +365,13 @@ fn gif_run(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*, first_only: bool) ->
           if (idx == trans) { continue; }
           var q: uint8* = d + cx * 4;
           if (idx < psize) {
-            q[0] = pal[idx * 3]; q[1] = pal[idx * 3 + 1]; q[2] = pal[idx * 3 + 2];
+            q[0] = pal[idx * 3];
+            q[1] = pal[idx * 3 + 1];
+            q[2] = pal[idx * 3 + 2];
           } else {
-            q[0] = 0; q[1] = 0; q[2] = 0;
+            q[0] = 0;
+            q[1] = 0;
+            q[2] = 0;
           }
           q[3] = 255;
         }
@@ -326,9 +386,15 @@ fn gif_run(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*, first_only: bool) ->
       if (rc != ETCH_OK) { break; }
     }
     rc = etch_anim_push(a, &shot, delay);
-    if (rc != ETCH_OK) { etch_image_free(&shot); break; }
+    if (rc != ETCH_OK) {
+      etch_image_free(&shot);
+      break;
+    }
     ldisp = dispose;
-    lx = fx; ly = fy; lw = fw; lh = fh;
+    lx = fx;
+    ly = fy;
+    lw = fw;
+    lh = fh;
     delay = 0;
     trans = -1;
     dispose = 0;
@@ -338,7 +404,8 @@ fn gif_run(p: uint8*, n: int64, a: EtchAnim*, o: EtchOpts*, first_only: bool) ->
   if (have_prev) { etch_image_free(&prev); }
   if (rc == ETCH_OK && a->count == 0) { rc = ETCH_E_DATA; }
   if (rc != ETCH_OK) {
-    if (a->count > 0 && (rc == ETCH_E_TRUNC || rc == ETCH_E_DATA)) { return ETCH_OK; }   // keep the frames that decoded
+    // keep the frames that decoded
+    if (a->count > 0 && (rc == ETCH_E_TRUNC || rc == ETCH_E_DATA)) { return ETCH_OK; }
     etch_anim_free(a);
   }
   return rc;

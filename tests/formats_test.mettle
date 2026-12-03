@@ -1,4 +1,4 @@
-// Real files made by other tools decode to the pixels those tools give (see tools/refs.py).
+// real files made by other tools decode to the pixels those tools give (see tools/refs.py).
 import "etch/etch";
 import "std/mem";
 import "tutil";

@@ -1,4 +1,4 @@
-// Project file for Etch.
+// project file for Etch.
 import "mbuild/api";
 
 fn project() {
@@ -7,12 +7,12 @@ fn project() {
   mb_meta("license", "Apache-2.0");
   mb_meta("repository", "https://github.com/Lex-Dellimere/Etch");
   mb_import_root("src");
-  // Test data, tools and benchmarks stay in the repo, not in the package.
+  // test data, tools and benchmarks stay in the repo, not in the package.
   mb_publish_include("src/, examples/, docs/, templates/, README.md, LICENSE, NOTICE, AGENT.rules, init.rules");
   mb_bin("convert", "examples/convert/main.mettle");
   mb_bin("info", "examples/info/main.mettle");
   mb_bin("bench", "bench/main.mettle");
-  // The fuzz test runs in this profile, where every memory access is bounds checked.
+  // the fuzz test runs in this profile, where every memory access is bounds checked.
   mb_profile("safe");
   mb_inherits("release");
   mb_set("safe", "true");
@@ -32,32 +32,20 @@ fn cmd_fuzz(a: MbArgs*) -> int32 {
   return mb_sh(".mbuild/test-bins/linux/safe/fuzz " + n);
 }
 
-// bench: make 1920x1080 test files in .mbuild/bench (needs ImageMagick and
-// cjpeg), time Etch on them in release, then the C reference libraries
-// (libspng, libpng, stb_image, libjpeg-turbo, qoi.h; needs gcc, curl, and
-// the libjpeg, libpng and zlib headers) with tools/refbench.c.
+// bench: make 1920x1080 test files in .mbuild/bench (needs ImageMagick and cjpeg), time Etch in
+// release, then the C libraries through tools/refbench.c (needs gcc, curl and their headers).
 fn cmd_bench(a: MbArgs*) -> int32 {
   var d: string = ".mbuild/bench";
-  var make: string = "mkdir -p " + d + " && cd " + d + " && " +
-    "if [ ! -f photo.png ]; then " +
-    "magick -seed 11 -size 1920x1080 plasma:fractal -blur 0x2 -depth 8 photo.ppm && " +
-    "magick photo.ppm photo.png && " +
-    "magick photo.ppm \\( -size 1920x1080 gradient: \\) -alpha off -compose copy_opacity -composite photo_rgba.png && " +
-    "cjpeg -quality 90 photo.ppm > photo.jpg && cjpeg -quality 90 -progressive photo.ppm > photo_prog.jpg && " +
-    "magick photo.ppm photo.qoi && magick photo.ppm BMP3:photo.bmp && magick photo.ppm -compress RLE photo.tga && " +
-    "magick photo.ppm -colors 256 photo.gif; fi";
+  var make: string = "mkdir -p " + d + " && cd " + d + " && " + "if [ ! -f photo.png ]; then " +
+      "magick -seed 11 -size 1920x1080 plasma:fractal -blur 0x2 -depth 8 photo.ppm && " +
+      "magick photo.ppm photo.png && " +
+      "magick photo.ppm \\( -size 1920x1080 gradient: \\) -alpha off -compose copy_opacity -composite photo_rgba.png && " + "cjpeg -quality 90 photo.ppm > photo.jpg && cjpeg -quality 90 -progressive photo.ppm > photo_prog.jpg && " + "magick photo.ppm photo.qoi && magick photo.ppm BMP3:photo.bmp && magick photo.ppm -compress RLE photo.tga && " + "magick photo.ppm -colors 256 photo.gif; fi";
   var rc: int32 = mb_sh(make);
   if (rc != 0) { return rc; }
   rc = mb_sh("\"$MBUILD_EXE\" run -r bench");
   if (rc != 0) { return rc; }
   var r: string = ".mbuild/refbench";
-  var ref: string = "mkdir -p " + r + " && cd " + r + " && " +
-    "if [ ! -f refbench ]; then " +
-    "curl -sSL -o stb_image.h https://raw.githubusercontent.com/nothings/stb/master/stb_image.h && " +
-    "curl -sSL -o qoi.h https://raw.githubusercontent.com/phoboslab/qoi/master/qoi.h && " +
-    "curl -sSL -o spng.tar.gz https://github.com/randy408/libspng/archive/refs/tags/v0.7.4.tar.gz && " +
-    "tar xzf spng.tar.gz && cp libspng-0.7.4/spng/spng.c libspng-0.7.4/spng/spng.h . && " +
-    "gcc -O2 -o refbench ../../tools/refbench.c spng.c -I. -ljpeg -lpng16 -lz -lm; fi && " +
-    "./refbench ../bench";
+  var ref: string = "mkdir -p " + r + " && cd " + r + " && " + "if [ ! -f refbench ]; then " +
+      "curl -sSL -o stb_image.h https://raw.githubusercontent.com/nothings/stb/master/stb_image.h && " + "curl -sSL -o qoi.h https://raw.githubusercontent.com/phoboslab/qoi/master/qoi.h && " + "curl -sSL -o spng.tar.gz https://github.com/randy408/libspng/archive/refs/tags/v0.7.4.tar.gz && " + "tar xzf spng.tar.gz && cp libspng-0.7.4/spng/spng.c libspng-0.7.4/spng/spng.h . && " + "gcc -O2 -o refbench ../../tools/refbench.c spng.c -I. -ljpeg -lpng16 -lz -lm; fi && " + "./refbench ../bench";
   return mb_sh(ref);
 }

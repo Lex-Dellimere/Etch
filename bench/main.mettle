@@ -21,7 +21,10 @@ fn load(name: string, b: EtchBuf*) -> bool {
   var path: string = g_dir + "/" + name;
   var rc: int32 = etch_file_read(path, b);
   free(path.chars);
-  if (rc != 0) { println("missing {name}: run `mbuild bench`"); return false; }
+  if (rc != 0) {
+    println("missing {name}: run `mbuild bench`");
+    return false;
+  }
   return true;
 }
 
@@ -35,7 +38,11 @@ fn bench_decode(what: string, name: string, runs: int32) {
     var t0: int64 = bench_time_us();
     var rc: int32 = etch_decode(b.data, b.len, &img, (EtchOpts*)0);
     var t: int64 = bench_time_us() - t0;
-    if (rc != 0) { println("{name}: {etch_error_text(rc)}"); etch_buf_free(&b); return; }
+    if (rc != 0) {
+      println("{name}: {etch_error_text(rc)}");
+      etch_buf_free(&b);
+      return;
+    }
     px = (int64)img.width * (int64)img.height;
     etch_image_free(&img);
     if (best < 0 || t < best) { best = t; }

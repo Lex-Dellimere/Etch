@@ -19,13 +19,20 @@ fn format_label(f: int32) -> string {
 }
 
 fn main(argc: int32, argv: cstring*) -> int32 {
-  if (argc < 2) { println("usage: info FILE..."); return 2; }
+  if (argc < 2) {
+    println("usage: info FILE...");
+    return 2;
+  }
   var bad: int32 = 0;
   for i in 1..argc {
     var path: string = str_from_cstr(argv[i]);
     var buf: EtchBuf;
     var rc: int32 = etch_file_read(path, &buf);
-    if (rc != ETCH_OK) { println("{path}: {etch_error_text(rc)}"); bad = 1; continue; }
+    if (rc != ETCH_OK) {
+      println("{path}: {etch_error_text(rc)}");
+      bad = 1;
+      continue;
+    }
     var a: EtchAnim;
     rc = etch_decode_anim(buf.data, buf.len, &a, (EtchOpts*)0);
     if (rc != ETCH_OK) {

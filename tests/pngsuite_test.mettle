@@ -1,4 +1,4 @@
-// Every PngSuite file decodes to ImageMagick's pixels, and every broken file is refused.
+// every PngSuite file decodes to ImageMagick's pixels, and every broken file is refused.
 import "etch/etch";
 import "std/mem";
 import "tutil";
@@ -29,7 +29,11 @@ fn main() -> int32 {
         var enc: EtchBuf;
         t_eq("{r->name} encode", (int64)etch_png_encode(&img, &enc, 6), 0);
         var back: EtchImage;
-        t_eq("{r->name} redecode", (int64)etch_png_decode(enc.data, enc.len, &back, (EtchOpts*)0), 0);
+        t_eq(
+          "{r->name} redecode",
+          (int64)etch_png_decode(enc.data, enc.len, &back, (EtchOpts*)0),
+          0
+        );
         t_ok("{r->name} round trip", etch_image_equal(&img, &back));
         etch_image_free(&back);
         etch_buf_free(&enc);

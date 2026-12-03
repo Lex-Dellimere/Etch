@@ -15,10 +15,10 @@ export struct EtchAnim {
   cap: int32;
   width: int32;
   height: int32;
-  loops: int32;       // times to play; 0 means forever
+  loops: int32;       // times to play, 0 means forever
 }
 
-/// Adds a frame, taking ownership of img.
+/// adds a frame, taking ownership of img.
 export fn etch_anim_push(a: EtchAnim*, img: EtchImage*, delay_ms: int32) -> int32 {
   if (a->count >= a->cap) {
     var nc: int32 = a->cap * 2;

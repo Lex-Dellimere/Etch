@@ -45,24 +45,41 @@ export fn etch_qoi_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) ->
       var b1: int32 = (int32)p[pos];
       pos = pos + 1;
       if (b1 == 254) {
-        if (pos + 3 > end) { pos = end + 1; break; }
-        r = (int32)p[pos]; g = (int32)p[pos + 1]; b = (int32)p[pos + 2];
+        if (pos + 3 > end) {
+          pos = end + 1;
+          break;
+        }
+        r = (int32)p[pos];
+        g = (int32)p[pos + 1];
+        b = (int32)p[pos + 2];
         pos = pos + 3;
       } else if (b1 == 255) {
-        if (pos + 4 > end) { pos = end + 1; break; }
-        r = (int32)p[pos]; g = (int32)p[pos + 1]; b = (int32)p[pos + 2]; a = (int32)p[pos + 3];
+        if (pos + 4 > end) {
+          pos = end + 1;
+          break;
+        }
+        r = (int32)p[pos];
+        g = (int32)p[pos + 1];
+        b = (int32)p[pos + 2];
+        a = (int32)p[pos + 3];
         pos = pos + 4;
       } else {
         var op: int32 = b1 & 192;
         if (op == 0) {
           var q: int32 = (b1 & 63) * 4;
-          r = (int32)index[q]; g = (int32)index[q + 1]; b = (int32)index[q + 2]; a = (int32)index[q + 3];
+          r = (int32)index[q];
+          g = (int32)index[q + 1];
+          b = (int32)index[q + 2];
+          a = (int32)index[q + 3];
         } else if (op == 64) {
           r = (r + ((b1 >> 4) & 3) - 2) & 255;
           g = (g + ((b1 >> 2) & 3) - 2) & 255;
           b = (b + (b1 & 3) - 2) & 255;
         } else if (op == 128) {
-          if (pos >= end) { pos = end + 1; break; }
+          if (pos >= end) {
+            pos = end + 1;
+            break;
+          }
           var b2: int32 = (int32)p[pos];
           pos = pos + 1;
           var vg: int32 = (b1 & 63) - 32;
@@ -74,19 +91,27 @@ export fn etch_qoi_decode(p: uint8*, n: int64, out: EtchImage*, o: EtchOpts*) ->
         }
       }
       var hq: int32 = ((r * 3 + g * 5 + b * 7 + a * 11) & 63) * 4;
-      index[hq] = (uint8)r; index[hq + 1] = (uint8)g; index[hq + 2] = (uint8)b; index[hq + 3] = (uint8)a;
+      index[hq] = (uint8)r;
+      index[hq + 1] = (uint8)g;
+      index[hq + 2] = (uint8)b;
+      index[hq + 3] = (uint8)a;
     }
     var o2: uint8* = d + px * c64;
-    o2[0] = (uint8)r; o2[1] = (uint8)g; o2[2] = (uint8)b;
+    o2[0] = (uint8)r;
+    o2[1] = (uint8)g;
+    o2[2] = (uint8)b;
     if (ch == 4) { o2[3] = (uint8)a; }
     px = px + 1;
   }
-  if (px < total) { etch_image_free(&img); return ETCH_E_TRUNC; }
+  if (px < total) {
+    etch_image_free(&img);
+    return ETCH_E_TRUNC;
+  }
   *out = img;
   return etch_finish(out, o);
 }
 
-/// Formats other than RGB8 and RGBA8 are converted first. `linear` sets the
+/// formats other than RGB8 and RGBA8 are converted first. `linear` sets the
 /// header's colorspace byte.
 export fn etch_qoi_encode(src: EtchImage*, out: EtchBuf*, linear: bool) -> int32 {
   if (src == 0 || out == 0 || src->data == 0) { return ETCH_E_ARG; }
@@ -97,11 +122,17 @@ export fn etch_qoi_encode(src: EtchImage*, out: EtchBuf*, linear: bool) -> int32
   var ch: int64 = (int64)(img.format & 7);
   var w: int64 = (int64)img.width;
   var h: int64 = (int64)img.height;
-  // Worst case is 5 bytes a pixel, plus header and end marker.
+  // worst case is 5 bytes a pixel, plus header and end marker.
   rc = etch_buf_reserve(out, w * h * (ch + 1) + 22);
-  if (rc != ETCH_OK) { if (conv) { etch_image_free(&img); } return rc; }
+  if (rc != ETCH_OK) {
+    if (conv) { etch_image_free(&img); }
+    return rc;
+  }
   var q: uint8* = out->data + out->len;
-  q[0] = 'q'; q[1] = 'o'; q[2] = 'i'; q[3] = 'f';
+  q[0] = 'q';
+  q[1] = 'o';
+  q[2] = 'i';
+  q[3] = 'f';
   etch_put_u32be(q + 4, (uint32)w);
   etch_put_u32be(q + 8, (uint32)h);
   q[12] = (uint8)ch;
@@ -126,16 +157,28 @@ export fn etch_qoi_encode(src: EtchImage*, out: EtchBuf*, linear: bool) -> int32
       if (ch == 4) { a = (int32)s[3]; }
       if (r == pr && g == pg && b == pb && a == pa) {
         run = run + 1;
-        if (run == 62) { q[pos] = (uint8)(192 + run - 1); pos = pos + 1; run = 0; }
+        if (run == 62) {
+          q[pos] = (uint8)(192 + run - 1);
+          pos = pos + 1;
+          run = 0;
+        }
         continue;
       }
-      if (run > 0) { q[pos] = (uint8)(192 + run - 1); pos = pos + 1; run = 0; }
+      if (run > 0) {
+        q[pos] = (uint8)(192 + run - 1);
+        pos = pos + 1;
+        run = 0;
+      }
       var hq: int32 = ((r * 3 + g * 5 + b * 7 + a * 11) & 63) * 4;
-      if ((int32)index[hq] == r && (int32)index[hq + 1] == g && (int32)index[hq + 2] == b && (int32)index[hq + 3] == a) {
+      if ((int32)index[hq] == r && (int32)index[hq + 1] == g && (int32)index[hq + 2] == b &&
+          (int32)index[hq + 3] == a) {
         q[pos] = (uint8)(hq / 4);
         pos = pos + 1;
       } else {
-        index[hq] = (uint8)r; index[hq + 1] = (uint8)g; index[hq + 2] = (uint8)b; index[hq + 3] = (uint8)a;
+        index[hq] = (uint8)r;
+        index[hq + 1] = (uint8)g;
+        index[hq + 2] = (uint8)b;
+        index[hq + 3] = (uint8)a;
         if (a == pa) {
           // differences wrap like bytes
           var vr: int32 = ((r - pr + 128) & 255) - 128;
@@ -151,18 +194,31 @@ export fn etch_qoi_encode(src: EtchImage*, out: EtchBuf*, linear: bool) -> int32
             q[pos + 1] = (uint8)(((vgr + 8) << 4) | (vgb + 8));
             pos = pos + 2;
           } else {
-            q[pos] = 254; q[pos + 1] = (uint8)r; q[pos + 2] = (uint8)g; q[pos + 3] = (uint8)b;
+            q[pos] = 254;
+            q[pos + 1] = (uint8)r;
+            q[pos + 2] = (uint8)g;
+            q[pos + 3] = (uint8)b;
             pos = pos + 4;
           }
         } else {
-          q[pos] = 255; q[pos + 1] = (uint8)r; q[pos + 2] = (uint8)g; q[pos + 3] = (uint8)b; q[pos + 4] = (uint8)a;
+          q[pos] = 255;
+          q[pos + 1] = (uint8)r;
+          q[pos + 2] = (uint8)g;
+          q[pos + 3] = (uint8)b;
+          q[pos + 4] = (uint8)a;
           pos = pos + 5;
         }
       }
-      pr = r; pg = g; pb = b; pa = a;
+      pr = r;
+      pg = g;
+      pb = b;
+      pa = a;
     }
   }
-  if (run > 0) { q[pos] = (uint8)(192 + run - 1); pos = pos + 1; }
+  if (run > 0) {
+    q[pos] = (uint8)(192 + run - 1);
+    pos = pos + 1;
+  }
   for i in 0..7 { q[pos + i] = 0; }
   q[pos + 7] = 1;
   pos = pos + 8;

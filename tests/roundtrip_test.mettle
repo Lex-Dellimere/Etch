@@ -1,4 +1,4 @@
-// Encode then decode gives back the same pixels, for each lossless format.
+// encode then decode gives back the same pixels, for each lossless format.
 import "etch/etch";
 import "tutil";
 
@@ -65,18 +65,23 @@ fn main() -> int32 {
     etch_buf_free(&buf2);
     etch_image_free(&g);
   }
-  // JPEG: lossy, so check the error. A smooth picture at quality 90 should
+  // JPEG: lossy, so check the error. a smooth picture at quality 90 should
   // come back within a PSNR of 35 dB in every mode.
   var sm: EtchImage;
   etch_image_new(&sm, 61, 37, ETCH_RGB8);
   for y in 0..37 { for x in 0..61 {
     var q: uint8* = etch_pixel(&sm, x, y);
-    q[0] = (uint8)(x * 4); q[1] = (uint8)(y * 6); q[2] = (uint8)((x + y) * 2);
+    q[0] = (uint8)(x * 4);
+    q[1] = (uint8)(y * 6);
+    q[2] = (uint8)((x + y) * 2);
   } }
   for mode in 0..3 {
     var src: EtchImage = sm;
     var g: EtchImage;
-    if (mode == 2) { etch_convert(&sm, ETCH_GRAY8, &g); src = g; }
+    if (mode == 2) {
+      etch_convert(&sm, ETCH_GRAY8, &g);
+      src = g;
+    }
     var jb: EtchBuf;
     t_eq("jpeg enc", (int64)etch_jpeg_encode(&src, &jb, 90, mode == 0), 0);
     var jd: EtchImage;
@@ -122,7 +127,9 @@ fn main() -> int32 {
   etch_image_new(&hf, 40, 3, ETCH_RGBF);
   for y in 0..3 { for x in 0..40 {
     var f: float32* = (float32*)etch_pixel(&hf, x, y);
-    f[0] = (float32)x * 0.37 + 0.01; f[1] = (float32)(y * 1000); f[2] = 0.0001 * (float32)x;
+    f[0] = (float32)x * 0.37 + 0.01;
+    f[1] = (float32)(y * 1000);
+    f[2] = 0.0001 * (float32)x;
   } }
   var hb: EtchBuf;
   t_eq("hdr enc", (int64)etch_hdr_encode(&hf, &hb), 0);
@@ -159,7 +166,11 @@ fn main() -> int32 {
   o.want = 0;
   o.limits.max_pixels = 100;
   t_eq("limit", (int64)etch_load(path, &ld, &o), (int64)ETCH_E_LIMIT);
-  t_eq("missing", (int64)etch_load(".mbuild/no_such_file.png", &ld, (EtchOpts*)0), (int64)ETCH_E_IO);
+  t_eq(
+    "missing",
+    (int64)etch_load(".mbuild/no_such_file.png", &ld, (EtchOpts*)0),
+    (int64)ETCH_E_IO
+  );
   etch_image_free(&sm);
   return t_done("roundtrip");
 }

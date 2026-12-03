@@ -1,4 +1,4 @@
-// Etch: images for Mettle. Re-exports core/, ops/ and fmt/.
+// Etch: images for Mettle. re-exports core/, ops/ and fmt/.
 
 import "etch/core/status";
 import "etch/core/image";

@@ -1,4 +1,4 @@
-// Status codes: ETCH_OK is zero and every error is negative.
+// status codes: ETCH_OK is zero and every error is negative.
 
 export const ETCH_OK: int32 = 0;
 export const ETCH_E_ARG: int32 = -1;          // a bad argument (null pointer, bad size, bad format)
